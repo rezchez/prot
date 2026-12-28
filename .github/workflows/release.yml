@@ -40,7 +40,10 @@ jobs:
           else
             export OVERRIDE_VERSION_NAME="5.20.98.1"
           fi
-          ./gradlew :app:assembleProductionVanillaDirectRelease -PabiFilter=arm64-v8a
+          ./gradlew :app:assembleProductionVanillaDirectRelease \
+            -PabiFilter=arm64-v8a \
+            -x :app:uploadSentryProguardMappingsProductionVanillaDirectRelease \
+            -x :app:uploadSentryNativeSymbolsForProductionVanillaDirectRelease
 
       - name: Locate APK
         id: find_apk
