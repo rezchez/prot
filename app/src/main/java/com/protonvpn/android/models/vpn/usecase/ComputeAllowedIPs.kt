@@ -196,7 +196,7 @@ fun removeIPsFromRanges(
     if (ips.isEmpty() || ranges.isEmpty()) return ranges
     val result = mutableListOf<IPAddressSeqRange>()
     for (range in ranges) {
-        val matchingIps = ips.filter { it.isIPv4 == range.isIPv4 }
+        val matchingIps = ips.filter { it.isIPv4 == range.lower.isIPv4 }
         if (matchingIps.isEmpty()) {
             result.add(range)
             continue

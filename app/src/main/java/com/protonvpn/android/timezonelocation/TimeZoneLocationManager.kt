@@ -36,6 +36,7 @@ data class TimeZoneLocationState(
     val isMockLocationAllowed: Boolean = false,
     val activeCountryCode: String? = null,
     val targetTimeZoneId: String? = null,
+    val previousTimeZoneId: String? = null,
     val mockLocationApplied: Boolean = false,
     val timeZoneApplied: Boolean = false,
     val statusMessage: String? = null
@@ -269,14 +270,22 @@ object TimeZoneLocationManager {
         if (!enabled) {
             prefs.isEnabled = false
             clearMockLocation(context)
+            val prevTz = prefs.previousTimeZoneId
+            val prevAuto = prefs.previousAutoTimeZone
+            if (!prevTz.isNullOrBlank() && (TimeZone.getDefault().id != prevTz || prevAuto == 1)) {
+                restorePreviousTimeZoneAsync(context, prevTz, prevAuto)
+            }
             _state.update {
                 TimeZoneLocationState(
                     isEnabled = false,
                     isDeveloperOptionsEnabled = devEnabled,
                     isMockLocationAllowed = mockAllowed,
+                    previousTimeZoneId = prevTz,
                     statusMessage = when {
                         !devEnabled -> "Developer Options غیرفعال است."
                         !mockAllowed -> "Mock Location App انتخاب نشده است."
+                        !prevTz.isNullOrBlank() && TimeZone.getDefault().id != prevTz ->
+                            "غیرفعال • در حال بازگردانی تایم‌زون به $prevTz"
                         else -> "غیرفعال"
                     }
                 )
@@ -358,6 +367,17 @@ object TimeZoneLocationManager {
             return
         }
 
+        if (prefs.previousTimeZoneId.isNullOrBlank()) {
+            val currentTz = TimeZone.getDefault().id
+            val currentAutoTz = try {
+                Settings.Global.getInt(context.contentResolver, Settings.Global.AUTO_TIME_ZONE, 1)
+            } catch (_: Exception) {
+                1
+            }
+            prefs.previousTimeZoneId = currentTz
+            prefs.previousAutoTimeZone = currentAutoTz
+        }
+
         prefs.lastCountryCode = info.countryCode
         prefs.lastTimeZoneId = info.timeZoneId
 
@@ -370,6 +390,7 @@ object TimeZoneLocationManager {
                 isMockLocationAllowed = mockAllowed,
                 activeCountryCode = info.countryCode,
                 targetTimeZoneId = info.timeZoneId,
+                previousTimeZoneId = prefs.previousTimeZoneId,
                 mockLocationApplied = mockOk,
                 timeZoneApplied = tzOk,
                 statusMessage = buildString {
@@ -386,15 +407,80 @@ object TimeZoneLocationManager {
         clearMockLocation(context)
         val devEnabled = isDeveloperOptionsEnabled(context)
         val mockAllowed = devEnabled && isMockLocationAllowed(context)
+        val prefs = TimeZoneLocationPreferences(context)
+        val prevTz = prefs.previousTimeZoneId
+        val prevAuto = prefs.previousAutoTimeZone
+
+        if (!prevTz.isNullOrBlank() && (TimeZone.getDefault().id != prevTz || prevAuto == 1)) {
+            restorePreviousTimeZoneAsync(context, prevTz, prevAuto)
+        }
+
         _state.update {
             it.copy(
                 isDeveloperOptionsEnabled = devEnabled,
                 isMockLocationAllowed = mockAllowed,
+                previousTimeZoneId = prevTz,
                 mockLocationApplied = false,
                 timeZoneApplied = false,
-                statusMessage = if (it.isEnabled) "قطع شده • Mock GPS پاک شد" else it.statusMessage
+                statusMessage = when {
+                    !it.isEnabled -> it.statusMessage
+                    !prevTz.isNullOrBlank() && TimeZone.getDefault().id != prevTz ->
+                        "قطع شده • Mock GPS پاک شد • در حال بازگردانی تایم‌زون به $prevTz"
+                    else -> "قطع شده • Mock GPS پاک شد"
+                }
             )
         }
+    }
+
+    fun getRestoreCommand(context: Context): String {
+        val prefs = TimeZoneLocationPreferences(context)
+        val prevTz = prefs.previousTimeZoneId ?: TimeZone.getDefault().id
+        val prevAuto = if (prefs.previousAutoTimeZone in 0..1) prefs.previousAutoTimeZone else 1
+        return "su -c \"setprop persist.sys.timezone $prevTz && settings put global auto_time_zone $prevAuto\""
+    }
+
+    private fun restorePreviousTimeZoneAsync(context: Context, prevTz: String, prevAuto: Int) {
+        val appContext = context.applicationContext
+        val autoVal = if (prevAuto in 0..1) prevAuto else 1
+        Thread {
+            var restored = false
+            // 1. Try privileged AlarmManager.setTimeZone if granted
+            try {
+                val am = appContext.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager
+                am?.setTimeZone(prevTz)
+                restored = TimeZone.getDefault().id == prevTz
+            } catch (_: Exception) {
+            }
+
+            // 2. Fallback: try Root (su) command silently
+            if (!restored) {
+                try {
+                    val cmd = "setprop persist.sys.timezone $prevTz && settings put global auto_time_zone $autoVal"
+                    val process = Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
+                    restored = process.waitFor() == 0
+                } catch (_: Exception) {
+                }
+            }
+
+            val prefs = TimeZoneLocationPreferences(appContext)
+            if (restored) {
+                prefs.previousTimeZoneId = null
+                prefs.previousAutoTimeZone = -1
+                _state.update {
+                    it.copy(
+                        previousTimeZoneId = null,
+                        statusMessage = "قطع شده • تایم‌زون دستگاه به حالت قبل ($prevTz) بازگردانده شد"
+                    )
+                }
+            } else {
+                _state.update {
+                    it.copy(
+                        previousTimeZoneId = prevTz,
+                        statusMessage = "قطع شده • Mock GPS پاک شد • برای بازگردانی زمان قبلی ($prevTz) روی تنظیمات تاریخ و ساعت بزنید"
+                    )
+                }
+            }
+        }.start()
     }
 
     @Suppress("MissingPermission")

@@ -287,6 +287,34 @@ fun TimeZoneLocationDialog(
                             style = ProtonTheme.typography.captionMedium
                         )
                     }
+
+                    if (!state.previousTimeZoneId.isNullOrBlank()) {
+                        HorizontalDivider(color = ProtonTheme.colors.separatorNorm)
+                        val restoreCmd = TimeZoneLocationManager.getRestoreCommand(context)
+                        Text(
+                            text = "بازگردانی به تایم‌زون قبلی (${state.previousTimeZoneId}):",
+                            style = ProtonTheme.typography.captionWeak,
+                            color = ProtonTheme.colors.textNorm,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "پس از قطع اتصال، Mock GPS پاک می‌شود و تایم‌زون به‌صورت خودکار (در صورت دسترسی سیستم یا Root) به حالت قبل برگردانده می‌شود.",
+                            style = ProtonTheme.typography.captionWeak,
+                            color = ProtonTheme.colors.textWeak
+                        )
+                        TextButton(
+                            onClick = {
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Restore TimeZone Command", restoreCmd))
+                                android.widget.Toast.makeText(context, "دستور بازگردانی کپی شد", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        ) {
+                            Text(
+                                text = "کپی دستور بازگردانی",
+                                style = ProtonTheme.typography.captionMedium
+                            )
+                        }
+                    }
                 }
             }
         },
