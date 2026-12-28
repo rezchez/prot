@@ -26,7 +26,12 @@ object PerAppKillSwitchManager {
     private val _state = MutableStateFlow(PerAppKillSwitchState())
     val state: StateFlow<PerAppKillSwitchState> = _state.asStateFlow()
 
+    @Volatile
+    private var initialized = false
+
     fun initialize(context: Context) {
+        if (initialized) return
+        initialized = true
         val prefs = PerAppKillSwitchPreferences(context)
         _state.update {
             it.copy(
@@ -73,18 +78,24 @@ object PerAppKillSwitchManager {
         val intent = Intent(context, PerAppKillSwitchVpnService::class.java).apply {
             action = PerAppKillSwitchVpnService.ACTION_START
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(intent)
-        } else {
-            context.startService(intent)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+            true
+        } catch (_: Exception) {
+            false
         }
-        return true
     }
 
     fun stopBlockhole(context: Context) {
-        val intent = Intent(context, PerAppKillSwitchVpnService::class.java).apply {
-            action = PerAppKillSwitchVpnService.ACTION_STOP
+        try {
+            val intent = Intent(context, PerAppKillSwitchVpnService::class.java)
+            context.stopService(intent)
+        } catch (_: Exception) {
         }
-        context.startService(intent)
+        setBlockingActive(false)
     }
 }

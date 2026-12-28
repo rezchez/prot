@@ -23,9 +23,11 @@ import android.webkit.WebView
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.startup.AppInitializer
 import androidx.work.Configuration
+import com.protonvpn.android.killswitchperapp.PerAppKillSwitchObserver
 import com.protonvpn.android.logging.MemoryMonitor
 import com.protonvpn.android.promooffers.data.TestNotificationLoader
 import com.protonvpn.android.telemetry.onboarding.OnboardingTelemetry
+import com.protonvpn.android.timezonelocation.TimeZoneLocationObserver
 import com.protonvpn.android.utils.SentryIntegration
 import com.protonvpn.android.utils.isMainProcess
 import dagger.hilt.android.HiltAndroidApp
@@ -42,6 +44,8 @@ class ProtonApplicationHilt : ProtonApplication(), Configuration.Provider {
     @Inject lateinit var testNotificationLoader: dagger.Lazy<TestNotificationLoader>
     @Inject lateinit var updateMigration: dagger.Lazy<UpdateMigration>
     @Inject lateinit var memoryMonitor: dagger.Lazy<MemoryMonitor>
+    @Inject lateinit var timeZoneLocationObserver: dagger.Lazy<TimeZoneLocationObserver>
+    @Inject lateinit var perAppKillSwitchObserver: dagger.Lazy<PerAppKillSwitchObserver>
 
     override fun onCreate() {
         super.onCreate()
@@ -64,6 +68,8 @@ class ProtonApplicationHilt : ProtonApplication(), Configuration.Provider {
             updateMigration.get().handleUpdate()
             onboardingTelemetry.get().onAppStart()
             memoryMonitor.get().start()
+            timeZoneLocationObserver.get().start()
+            perAppKillSwitchObserver.get().start()
         }
     }
 

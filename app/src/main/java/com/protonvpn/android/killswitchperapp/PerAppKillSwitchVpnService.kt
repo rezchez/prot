@@ -74,6 +74,9 @@ class PerAppKillSwitchVpnService : VpnService() {
                 .addAddress("10.255.255.1", 32)
                 .addRoute("0.0.0.0", 0)
                 .addDnsServer("127.0.0.1")
+                .addAddress("fd00:255::1", 128)
+                .addRoute("::", 0)
+                .addDnsServer("::1")
 
             var addedAny = false
             for (pkg in packages) {
@@ -88,7 +91,7 @@ class PerAppKillSwitchVpnService : VpnService() {
 
             if (addedAny) {
                 vpnInterface = builder.establish()
-                PerAppKillSwitchManager.setBlockingActive(true)
+                PerAppKillSwitchManager.setBlockingActive(vpnInterface != null)
             } else {
                 PerAppKillSwitchManager.setBlockingActive(false)
             }
