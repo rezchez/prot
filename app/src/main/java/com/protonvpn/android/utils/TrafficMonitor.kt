@@ -124,6 +124,7 @@ class TrafficMonitor @Inject constructor(
 
         trafficStatus.value = TrafficUpdate(0, sessionStart, 0, 0, 0, 0, 0)
         trafficHistory.value = emptyList()
+        TotalTrafficTracker.onSessionStarted(context)
     }
 
     private fun startUpdating() {
@@ -133,6 +134,7 @@ class TrafficMonitor @Inject constructor(
 
     private fun endUpdating() {
         trafficStatus.value = null
+        TotalTrafficTracker.onSessionEnded(context)
         stopUpdateJob()
     }
 
@@ -166,6 +168,15 @@ class TrafficMonitor @Inject constructor(
 
                         sessionDownloaded += downloaded
                         sessionUploaded += uploaded
+                        TotalTrafficTracker.addDelta(
+                            context = context,
+                            downloadedDelta = downloaded,
+                            uploadedDelta = uploaded,
+                            sessionDownloaded = sessionDownloaded,
+                            sessionUploaded = sessionUploaded,
+                            downloadSpeed = downloadSpeed,
+                            uploadSpeed = uploadSpeed
+                        )
 
                         val sessionTimeSeconds = ((wallClock() - sessionStart) / 1000).toInt()
                         val update = TrafficUpdate(

@@ -569,6 +569,17 @@ fun HomeView(
                 .constrainAs(vpnStatusTop) {}
         )
 
+        val trafficBanner = createRef()
+        TotalTrafficBanner(
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .constrainAs(trafficBanner) {
+                    top.linkTo(vpnStatusTop.bottom)
+                    start.linkTo(parent.start)
+                    end.linkTo(parent.end)
+                }
+        )
+
         prominentPromoComponent?.let {
             PromoOfferProminentBanner(
                 state = it.state,
