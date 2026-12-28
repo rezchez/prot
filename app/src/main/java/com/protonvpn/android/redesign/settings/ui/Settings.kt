@@ -535,6 +535,7 @@ private fun ColumnScope.FeatureCategory(
             )
         }
         val context = LocalContext.current
+        val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
         val tzState by TimeZoneLocationManager.state.collectAsStateWithLifecycle()
         val perAppKsState by PerAppKillSwitchManager.state.collectAsStateWithLifecycle()
         var showTzDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -544,6 +545,18 @@ private fun ColumnScope.FeatureCategory(
             TimeZoneLocationManager.initialize(context)
             TimeZoneLocationManager.refreshPrerequisites(context)
             PerAppKillSwitchManager.initialize(context)
+        }
+
+        androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                    TimeZoneLocationManager.refreshPrerequisites(context)
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+            }
         }
 
         val tzStatusText = when {
