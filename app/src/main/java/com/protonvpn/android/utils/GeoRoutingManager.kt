@@ -27,13 +27,15 @@ import java.util.Locale
 data class GeoRoutingState(
     val isGeoIpEnabled: Boolean = false,
     val isGeoSiteEnabled: Boolean = false,
-    val isUpdating: Boolean = false,
+    val isUpdatingGeoIp: Boolean = false,
+    val isUpdatingGeoSite: Boolean = false,
     val geoIpCidrCount: Int = 0,
     val geoSiteDomainCount: Int = 0,
     val geoSiteResolvedIpCount: Int = 0,
     val customCidrs: String = "",
     val customDomains: String = "",
-    val statusMessage: String? = null,
+    val geoIpStatusMessage: String? = null,
+    val geoSiteStatusMessage: String? = null,
     val lastUpdatedMs: Long = 0L
 )
 
@@ -162,7 +164,6 @@ object GeoRoutingManager {
             _state.value = GeoRoutingState(
                 isGeoIpEnabled = geoIpEnabled,
                 isGeoSiteEnabled = geoSiteEnabled,
-                isUpdating = false,
                 geoIpCidrCount = cachedGeoIpRanges.size,
                 geoSiteDomainCount = cachedAllDomains.size,
                 geoSiteResolvedIpCount = cachedGeoSiteIps.size,
@@ -212,7 +213,7 @@ object GeoRoutingManager {
             it.copy(
                 customCidrs = raw,
                 geoIpCidrCount = cachedGeoIpRanges.size,
-                statusMessage = "رنج‌های GeoIP ذخیره شد (${cachedGeoIpRanges.size} رنج)"
+                geoIpStatusMessage = "رنج‌های GeoIP ذخیره شد (${cachedGeoIpRanges.size} رنج)"
             )
         }
     }
@@ -225,24 +226,34 @@ object GeoRoutingManager {
             it.copy(
                 customDomains = raw,
                 geoSiteDomainCount = cachedAllDomains.size,
-                statusMessage = "دامنه‌های GeoSite ذخیره شد (${cachedAllDomains.size} دامنه)"
+                geoSiteStatusMessage = "دامنه‌های GeoSite ذخیره شد (${cachedAllDomains.size} دامنه)"
             )
         }
     }
 
     suspend fun updateGeoIpFromRemote(context: Context): Boolean {
         initialize(context)
-        _state.update { it.copy(isUpdating = true, statusMessage = "در حال دریافت لیست GeoIP ایران...") }
+        _state.update { it.copy(isUpdatingGeoIp = true, geoIpStatusMessage = "در حال دریافت لیست GeoIP ایران...") }
         return withContext(Dispatchers.IO) {
+            var conn: HttpURLConnection? = null
             try {
                 val url = URL(IR_GEOIP_URL)
-                val conn = (url.openConnection() as HttpURLConnection).apply {
+                conn = (url.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10_000
                     readTimeout = 15_000
                     requestMethod = "GET"
                 }
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    _state.update {
+                        it.copy(
+                            isUpdatingGeoIp = false,
+                            geoIpStatusMessage = "خطای سرور هنگام دریافت GeoIP (HTTP $code)"
+                        )
+                    }
+                    return@withContext false
+                }
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
-                conn.disconnect()
 
                 val validCidrs = body.lineSequence()
                     .map { it.trim() }
@@ -254,8 +265,8 @@ object GeoRoutingManager {
                 if (validCidrs.size < 20) {
                     _state.update {
                         it.copy(
-                            isUpdating = false,
-                            statusMessage = "خطا: لیست دریافتی معتبر نیست"
+                            isUpdatingGeoIp = false,
+                            geoIpStatusMessage = "خطا: لیست دریافتی معتبر نیست"
                         )
                     }
                     return@withContext false
@@ -273,28 +284,30 @@ object GeoRoutingManager {
                 cachedGeoIpRanges = parseIpList(buildCidrList(downloadedRaw, customCidrs))
                 _state.update {
                     it.copy(
-                        isUpdating = false,
+                        isUpdatingGeoIp = false,
                         geoIpCidrCount = cachedGeoIpRanges.size,
                         lastUpdatedMs = now,
-                        statusMessage = "GeoIP ایران به‌روزرسانی شد (${cachedGeoIpRanges.size} رنج)"
+                        geoIpStatusMessage = "GeoIP ایران به‌روزرسانی شد (${cachedGeoIpRanges.size} رنج)"
                     )
                 }
                 true
             } catch (e: Exception) {
                 _state.update {
                     it.copy(
-                        isUpdating = false,
-                        statusMessage = "خطا در دریافت GeoIP: ${e.message ?: "نامشخص"}"
+                        isUpdatingGeoIp = false,
+                        geoIpStatusMessage = "خطا در دریافت GeoIP: ${e.message ?: "نامشخص"}"
                     )
                 }
                 false
+            } finally {
+                conn?.disconnect()
             }
         }
     }
 
     suspend fun resolveAndCacheGeoSiteDomains(context: Context): Int {
         initialize(context)
-        _state.update { it.copy(isUpdating = true, statusMessage = "در حال Resolve دامنه‌های GeoSite...") }
+        _state.update { it.copy(isUpdatingGeoSite = true, geoSiteStatusMessage = "در حال Resolve دامنه‌های GeoSite...") }
         return withContext(Dispatchers.IO) {
             val domains = cachedAllDomains.toList()
             val resolvedSet = linkedSetOf<String>()
@@ -326,10 +339,10 @@ object GeoRoutingManager {
             cachedGeoSiteIps = parseIpList(resolvedSet.toList())
             _state.update {
                 it.copy(
-                    isUpdating = false,
+                    isUpdatingGeoSite = false,
                     geoSiteResolvedIpCount = cachedGeoSiteIps.size,
                     lastUpdatedMs = now,
-                    statusMessage = "GeoSite به‌روز شد (${cachedGeoSiteIps.size} IP از ${domains.size} دامنه)"
+                    geoSiteStatusMessage = "GeoSite به‌روز شد (${cachedGeoSiteIps.size} IP از ${domains.size} دامنه)"
                 )
             }
             cachedGeoSiteIps.size

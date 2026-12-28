@@ -123,13 +123,13 @@ fun GeoIpConfigDialog(
                             GeoRoutingManager.updateGeoIpFromRemote(context)
                         }
                     },
-                    enabled = !state.isUpdating,
+                    enabled = !state.isUpdatingGeoIp,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ProtonTheme.colors.brandNorm
                     )
                 ) {
-                    if (state.isUpdating) {
+                    if (state.isUpdatingGeoIp) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
                             strokeWidth = 2.dp,
@@ -142,7 +142,7 @@ fun GeoIpConfigDialog(
                     }
                 }
 
-                if (!state.statusMessage.isNullOrBlank()) {
+                if (!state.geoIpStatusMessage.isNullOrBlank()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -151,7 +151,7 @@ fun GeoIpConfigDialog(
                             .padding(10.dp)
                     ) {
                         Text(
-                            text = state.statusMessage.orEmpty(),
+                            text = state.geoIpStatusMessage.orEmpty(),
                             style = ProtonTheme.typography.captionWeak,
                             color = ProtonTheme.colors.textNorm
                         )
@@ -266,13 +266,13 @@ fun GeoSiteConfigDialog(
                             GeoRoutingManager.resolveAndCacheGeoSiteDomains(context)
                         }
                     },
-                    enabled = !state.isUpdating,
+                    enabled = !state.isUpdatingGeoSite,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ProtonTheme.colors.brandNorm
                     )
                 ) {
-                    if (state.isUpdating) {
+                    if (state.isUpdatingGeoSite) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
                             strokeWidth = 2.dp,
@@ -285,7 +285,7 @@ fun GeoSiteConfigDialog(
                     }
                 }
 
-                if (!state.statusMessage.isNullOrBlank()) {
+                if (!state.geoSiteStatusMessage.isNullOrBlank()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -294,7 +294,7 @@ fun GeoSiteConfigDialog(
                             .padding(10.dp)
                     ) {
                         Text(
-                            text = state.statusMessage.orEmpty(),
+                            text = state.geoSiteStatusMessage.orEmpty(),
                             style = ProtonTheme.typography.captionWeak,
                             color = ProtonTheme.colors.textNorm
                         )
