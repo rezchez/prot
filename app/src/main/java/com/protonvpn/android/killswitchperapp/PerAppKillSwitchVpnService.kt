@@ -51,7 +51,22 @@ class PerAppKillSwitchVpnService : VpnService() {
             return START_NOT_STICKY
         }
 
-        startForeground(NOTIFICATION_ID, buildNotification(packages.size))
+        try {
+            val notification = buildNotification(packages.size)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (e: Exception) {
+            ProtonLogger.logCustom(LogCategory.CONN, "PerAppKillSwitch startForeground failed: ${e.message}")
+            stopSelf()
+            return START_NOT_STICKY
+        }
         startBlockhole(packages)
         return START_STICKY
     }
