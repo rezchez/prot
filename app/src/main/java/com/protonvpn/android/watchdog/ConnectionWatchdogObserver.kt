@@ -91,7 +91,7 @@ class ConnectionWatchdogObserver @Inject constructor(
                                     LogCategory.CONN,
                                     "ConnectionWatchdog detected stalled tunnel ($failures failed probes). Triggering auto-reconnect."
                                 )
-                                ConnectionWatchdogManager.recordAutoReconnect()
+                                ConnectionWatchdogManager.recordAutoReconnect(context)
                                 lastReconnectMs = now
                                 failures = 0
                                 vpnConnectionManager.reconnect("watchdog_stalled_tunnel")

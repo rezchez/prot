@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.protonvpn.android.utils.TotalTrafficTracker
+import com.protonvpn.android.watchdog.ConnectionWatchdogManager
 import me.proton.core.compose.theme.ProtonTheme
 import me.proton.core.compose.theme.captionWeak
 
@@ -37,8 +38,10 @@ fun TotalTrafficBanner(
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         TotalTrafficTracker.initialize(context)
+        ConnectionWatchdogManager.initialize(context)
     }
     val trafficState by TotalTrafficTracker.state.collectAsStateWithLifecycle()
+    val watchdogState by ConnectionWatchdogManager.state.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -95,6 +98,35 @@ fun TotalTrafficBanner(
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = "↑ ${TotalTrafficTracker.formatBytes(trafficState.sessionUploadBytes)}",
+                        style = ProtonTheme.typography.captionWeak,
+                        color = ProtonTheme.colors.textWeak
+                    )
+                }
+            }
+        }
+        if (watchdogState.sessionReconnectCount > 0 || watchdogState.reconnectCount > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "احیای Watchdog",
+                    style = ProtonTheme.typography.captionWeak,
+                    color = ProtonTheme.colors.textHint
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (trafficState.isConnected && watchdogState.sessionReconnectCount > 0) {
+                        Text(
+                            text = "فعلی: ${watchdogState.sessionReconnectCount}",
+                            style = ProtonTheme.typography.captionWeak,
+                            color = ProtonTheme.colors.brandNorm,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                    }
+                    Text(
+                        text = "کل: ${watchdogState.reconnectCount}",
                         style = ProtonTheme.typography.captionWeak,
                         color = ProtonTheme.colors.textWeak
                     )

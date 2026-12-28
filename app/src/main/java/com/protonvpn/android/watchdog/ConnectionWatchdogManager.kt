@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 data class ConnectionWatchdogState(
     val isEnabled: Boolean = true,
     val consecutiveFailures: Int = 0,
+    val sessionReconnectCount: Int = 0,
     val reconnectCount: Int = 0,
     val lastLatencyMs: Long? = null,
     val statusMessage: String = "فعال • در انتظار اتصال VPN"
@@ -24,6 +25,7 @@ object ConnectionWatchdogManager {
 
     private const val PREFS_NAME = "connection_watchdog_prefs"
     private const val KEY_ENABLED = "key_enabled"
+    private const val KEY_TOTAL_RECONNECT_COUNT = "key_total_reconnect_count"
 
     private val _state = MutableStateFlow(ConnectionWatchdogState())
     val state: StateFlow<ConnectionWatchdogState> = _state.asStateFlow()
@@ -31,14 +33,19 @@ object ConnectionWatchdogManager {
     @Volatile
     private var initialized = false
 
+    @Volatile
+    private var pendingWatchdogReconnect = false
+
     fun initialize(context: Context) {
         if (initialized) return
         synchronized(this) {
             if (initialized) return
-            val enabled = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(KEY_ENABLED, true)
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val enabled = prefs.getBoolean(KEY_ENABLED, true)
+            val totalReconnects = prefs.getInt(KEY_TOTAL_RECONNECT_COUNT, 0).coerceAtLeast(0)
             _state.value = ConnectionWatchdogState(
                 isEnabled = enabled,
+                reconnectCount = totalReconnects,
                 statusMessage = if (enabled) "فعال • در انتظار اتصال VPN" else "غیرفعال"
             )
             initialized = true
@@ -61,6 +68,7 @@ object ConnectionWatchdogManager {
     }
 
     fun recordProbeSuccess(latencyMs: Long) {
+        pendingWatchdogReconnect = false
         _state.update {
             it.copy(
                 consecutiveFailures = 0,
@@ -79,20 +87,33 @@ object ConnectionWatchdogManager {
         }
     }
 
-    fun recordAutoReconnect() {
+    fun recordAutoReconnect(context: Context? = null) {
+        pendingWatchdogReconnect = true
+        var newTotal = 0
         _state.update {
+            newTotal = it.reconnectCount + 1
             it.copy(
                 consecutiveFailures = 0,
-                reconnectCount = it.reconnectCount + 1,
+                sessionReconnectCount = it.sessionReconnectCount + 1,
+                reconnectCount = newTotal,
                 statusMessage = "عدم انتقال دیتا تشخیص داده شد • اتصال مجدد خودکار"
             )
+        }
+        if (context != null) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(KEY_TOTAL_RECONNECT_COUNT, newTotal)
+                .apply()
         }
     }
 
     fun recordDisconnected() {
+        val preserveSessionCount = pendingWatchdogReconnect
+        pendingWatchdogReconnect = false
         _state.update {
             it.copy(
                 consecutiveFailures = 0,
+                sessionReconnectCount = if (preserveSessionCount) it.sessionReconnectCount else 0,
                 lastLatencyMs = null,
                 statusMessage = if (it.isEnabled) "فعال • در انتظار اتصال VPN" else "غیرفعال"
             )
