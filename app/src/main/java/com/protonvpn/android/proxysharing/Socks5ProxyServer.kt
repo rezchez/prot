@@ -18,8 +18,11 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 class Socks5ProxyServer(
@@ -39,7 +42,13 @@ class Socks5ProxyServer(
     fun start() {
         if (isRunning.get()) return
         isRunning.set(true)
-        executor = Executors.newCachedThreadPool()
+        executor = ThreadPoolExecutor(
+            8,
+            64,
+            60L,
+            TimeUnit.SECONDS,
+            ArrayBlockingQueue(128)
+        )
 
         Thread({
             try {
@@ -52,7 +61,12 @@ class Socks5ProxyServer(
                 while (isRunning.get()) {
                     try {
                         val client = serverSocket?.accept() ?: break
-                        executor?.execute { handleClient(client) }
+                        try {
+                            executor?.execute { handleClient(client) }
+                                ?: try { client.close() } catch (_: Exception) {}
+                        } catch (_: RejectedExecutionException) {
+                            try { client.close() } catch (_: Exception) {}
+                        }
                     } catch (e: Exception) {
                         if (isRunning.get()) {
                             ProtonLogger.logCustom(LogCategory.CONN, "SOCKS5 accept error: ${e.message}")
@@ -159,8 +173,8 @@ class Socks5ProxyServer(
 
             val targetPort = input.readUnsignedShort()
 
-            // Reset timeout for streaming
-            clientSocket.soTimeout = 0
+            // Set idle timeout for streaming to avoid leaking threads on dead connections
+            clientSocket.soTimeout = 120_000
 
             val prefs = ProxySharingPreferences(appContext)
             val shouldBypass = com.protonvpn.android.utils.IranBypassUtils.shouldBypass(

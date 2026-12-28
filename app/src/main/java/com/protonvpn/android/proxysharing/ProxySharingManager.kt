@@ -81,17 +81,23 @@ object ProxySharingManager {
     }
 
     fun startService(context: Context) {
-        val intent = Intent(context, ProxySharingService::class.java).apply {
-            action = ProxySharingService.ACTION_START
+        try {
+            val intent = Intent(context, ProxySharingService::class.java).apply {
+                action = ProxySharingService.ACTION_START
+            }
+            ContextCompat.startForegroundService(context, intent)
+        } catch (e: Exception) {
+            ProtonLogger.logCustom(LogCategory.CONN, "ProxySharingManager failed to start service: ${e.message}")
         }
-        ContextCompat.startForegroundService(context, intent)
     }
 
     fun stopService(context: Context) {
-        val intent = Intent(context, ProxySharingService::class.java).apply {
-            action = ProxySharingService.ACTION_STOP
+        try {
+            val intent = Intent(context, ProxySharingService::class.java)
+            context.stopService(intent)
+        } catch (e: Exception) {
+            ProtonLogger.logCustom(LogCategory.CONN, "ProxySharingManager failed to stop service: ${e.message}")
         }
-        context.startService(intent)
     }
 
     @Synchronized
@@ -168,6 +174,7 @@ object ProxySharingManager {
         updateState(context)
     }
 
+    @Synchronized
     fun toggleSocks(context: Context, enabled: Boolean) {
         val prefs = ProxySharingPreferences(context)
         prefs.isSocksEnabled = enabled
@@ -191,6 +198,7 @@ object ProxySharingManager {
         updateState(context)
     }
 
+    @Synchronized
     fun toggleHttp(context: Context, enabled: Boolean) {
         val prefs = ProxySharingPreferences(context)
         prefs.isHttpEnabled = enabled
@@ -214,6 +222,7 @@ object ProxySharingManager {
         updateState(context)
     }
 
+    @Synchronized
     fun togglePac(context: Context, enabled: Boolean) {
         val prefs = ProxySharingPreferences(context)
         prefs.isPacEnabled = enabled
@@ -234,6 +243,7 @@ object ProxySharingManager {
         updateState(context)
     }
 
+    @Synchronized
     fun setSocksPort(context: Context, port: Int) {
         val prefs = ProxySharingPreferences(context)
         if (prefs.socksPort == port) return
@@ -260,6 +270,7 @@ object ProxySharingManager {
         updateState(context)
     }
 
+    @Synchronized
     fun setHttpPort(context: Context, port: Int) {
         val prefs = ProxySharingPreferences(context)
         if (prefs.httpPort == port) return
@@ -379,25 +390,20 @@ object ProxySharingManager {
     }
 
     private fun addUploadedBytes(bytes: Long) {
+        if (bytes <= 0L) return
         totalBytesUploaded.addAndGet(bytes)
         totalBytes.addAndGet(bytes)
-        _state.value = _state.value.copy(
-            totalBytesUploaded = totalBytesUploaded.get(),
-            totalBytesTransferred = totalBytes.get()
-        )
     }
 
     private fun addDownloadedBytes(bytes: Long) {
+        if (bytes <= 0L) return
         totalBytesDownloaded.addAndGet(bytes)
         totalBytes.addAndGet(bytes)
-        _state.value = _state.value.copy(
-            totalBytesDownloaded = totalBytesDownloaded.get(),
-            totalBytesTransferred = totalBytes.get()
-        )
     }
 
     private fun updateActiveConnections() {
-        _state.value = _state.value.copy(activeConnections = activeConnections.get())
+        val current = activeConnections.get()
+        _state.value = _state.value.copy(activeConnections = current)
     }
 
     private fun updateState(context: Context) {

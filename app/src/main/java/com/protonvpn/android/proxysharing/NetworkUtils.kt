@@ -165,10 +165,25 @@ object NetworkUtils {
             }
         }
 
-        val thread1 = Thread({ forward(clientSocket.getInputStream(), serverSocket.getOutputStream(), onBytesUploaded) }, "ProxyPipe-C2S")
-        val thread2 = Thread({ forward(serverSocket.getInputStream(), clientSocket.getOutputStream(), onBytesDownloaded) }, "ProxyPipe-S2C")
+        try { clientSocket.soTimeout = 120_000 } catch (_: Exception) {}
+        try { serverSocket.soTimeout = 120_000 } catch (_: Exception) {}
 
-        thread1.start()
-        thread2.start()
+        val thread1 = Thread({
+            forward(clientSocket.getInputStream(), serverSocket.getOutputStream(), onBytesUploaded)
+        }, "ProxyPipe-C2S")
+
+        try {
+            thread1.start()
+            forward(serverSocket.getInputStream(), clientSocket.getOutputStream(), onBytesDownloaded)
+            try {
+                thread1.join(5_000L)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+        } catch (_: Throwable) {
+            closeBoth()
+        } finally {
+            closeBoth()
+        }
     }
 }

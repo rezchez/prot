@@ -50,22 +50,38 @@ class ProxySharingService : Service() {
         if (action == ACTION_REPOST) {
             val prefs = ProxySharingPreferences(this)
             if (prefs.isSharingEnabled) {
-                val notification = buildNotification()
-                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                nm.notify(NOTIFICATION_ID, notification)
-                startForeground(NOTIFICATION_ID, notification)
+                try {
+                    val notification = buildNotification()
+                    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    nm.notify(NOTIFICATION_ID, notification)
+                    startForeground(NOTIFICATION_ID, notification)
+                } catch (e: Exception) {
+                    ProtonLogger.logCustom(LogCategory.CONN, "ProxySharingService repost failed: ${e.message}")
+                }
             }
             return START_STICKY
         }
 
-        // Start Foreground Notification
-        val notification = buildNotification()
-        startForeground(NOTIFICATION_ID, notification)
+        // Start Foreground Notification safely
+        try {
+            val notification = buildNotification()
+            startForeground(NOTIFICATION_ID, notification)
+        } catch (e: Exception) {
+            ProtonLogger.logCustom(LogCategory.CONN, "ProxySharingService startForeground failed: ${e.message}")
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         // Start Servers
         ProxySharingManager.startServers(this)
 
         return START_STICKY
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        ProtonLogger.logCustom(LogCategory.CONN, "ProxySharingService onTimeout: startId=$startId type=$fgsType")
+        ProxySharingManager.stopServers(this)
+        stopSelf()
     }
 
     override fun onDestroy() {
