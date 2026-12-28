@@ -1947,8 +1947,12 @@
     <string name="vpn_pause_notification_text">اتصال مجدد خودکار در %s</string>
 
     <!-- Ping Test Redesign -->
-    <string name="ping_test_attempts_label">تعداد تلاش اتصال برای هر سرور</string>
-    <string name="ping_test_attempts_error">لطفاً عددی بین ۱ تا ۱۰ وارد کنید</string>
+    <string name="ping_test_attempts_label">مهلت اتصال برای هر سرور (ثانیه)</string>
+    <string name="ping_test_attempts_error">لطفاً عددی حداقل ۱ ثانیه وارد کنید</string>
+    <string name="settings_timezone_location_title">منطقه زمانی و موقعیت مکانی</string>
+    <string name="settings_timezone_location_description">همگام‌سازی موقعیت مکانی (Mock GPS) و نمایش تایم‌زون سرور متصل‌شده</string>
+    <string name="settings_per_app_kill_switch_title">کیل‌سوئیچ هر برنامه (Per-App)</string>
+    <string name="settings_per_app_kill_switch_description">قطع اینترنت برنامه‌های انتخاب‌شده در زمان قطع بودن VPN</string>
     <string name="ping_test_confirm_title">شروع تست اتصال سرورها</string>
     <string name="ping_test_confirm_message">در این تست، اتصال واقعی VPN به صورت ترتیبی به همه سرورها بررسی خواهد شد. افزایش دفعات تلاش زمان تست و مصرف باتری را افزایش می‌دهد. توصیه می‌شود برنامه را در حین تست باز نگه دارید.\n\n%1$s</string>
     <string name="ping_test_confirm_active_vpn_warning">توجه: اتصال فعال فعلی شما موقتاً در حین تست قطع خواهد شد.</string>

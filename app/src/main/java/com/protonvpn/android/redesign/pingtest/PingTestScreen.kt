@@ -85,7 +85,7 @@ fun PingTestScreen(
             append("This will perform sequential real VPN connection tests on each server.\n\n")
             append("• Approximate estimated duration: ${state.estimatedDurationText}\n")
             append("• Testing servers sequentially (${state.totalCount} servers total)\n")
-            append("• Attempts per server: ${state.attemptsPerServer}\n")
+            append("• Timeout per server: ${state.attemptsPerServer}s\n")
             if (state.hasActiveVpn) {
                 append("• Warning: Your current VPN connection will be temporarily disconnected during testing.\n")
             }
@@ -210,7 +210,7 @@ fun PingTestScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Connection Attempts per Server",
+                                text = "Connection Timeout per Server (s)",
                                 style = ProtonTheme.typography.body1Medium,
                                 fontWeight = FontWeight.Medium
                             )
@@ -695,12 +695,12 @@ private fun ServerTestItemRow(
 
                     val statusText = when (item.status) {
                         ServerTestStatus.NOT_TESTED -> "Not tested"
-                        ServerTestStatus.TESTING -> "Testing (Attempt ${item.currentAttempt}/${item.maxAttempts})..."
+                        ServerTestStatus.TESTING -> "Testing (${item.maxAttempts}s timeout)..."
                         ServerTestStatus.WORKING -> {
                             val timeStr = item.connectTimeMs?.let { "${it / 1000f}s" } ?: ""
                             "Working • Connected in $timeStr"
                         }
-                        ServerTestStatus.FAILED -> "Failed after ${item.maxAttempts} attempt(s)"
+                        ServerTestStatus.FAILED -> "Timed out after ${item.maxAttempts}s"
                     }
                     val statusColor = when (item.status) {
                         ServerTestStatus.NOT_TESTED -> ProtonTheme.colors.textWeak

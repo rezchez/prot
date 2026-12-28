@@ -2011,8 +2011,12 @@
     <string name="vpn_pause_notification_text">Automatic reconnection in %s</string>
 
     <!-- Ping Test Redesign -->
-    <string name="ping_test_attempts_label">Connection Attempts per Server</string>
-    <string name="ping_test_attempts_error">Please enter a valid attempt count (1–10)</string>
+    <string name="ping_test_attempts_label">Connection Timeout per Server (seconds)</string>
+    <string name="ping_test_attempts_error">Please enter a valid timeout (minimum 1 second)</string>
+    <string name="settings_timezone_location_title">Time zone &amp; location</string>
+    <string name="settings_timezone_location_description">Match mock GPS location and show server timezone when connected</string>
+    <string name="settings_per_app_kill_switch_title">Kill switch per app</string>
+    <string name="settings_per_app_kill_switch_description">Block selected apps from internet when VPN is disconnected</string>
     <string name="ping_test_confirm_title">Start Server Connectivity Test</string>
     <string name="ping_test_confirm_message">This test will establish a real VPN connection to each server sequentially. Higher attempt counts will increase testing time and battery consumption. Keeping the application open is recommended for the most reliable experience.\n\n%1$s</string>
     <string name="ping_test_confirm_active_vpn_warning">Note: Your active VPN connection will be safely disconnected for the duration of the test.</string>

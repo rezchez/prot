@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -62,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.protonvpn.android.R
+import com.protonvpn.android.killswitchperapp.PerAppKillSwitchManager
+import com.protonvpn.android.timezonelocation.TimeZoneLocationManager
 import com.protonvpn.android.base.ui.LabelBadge
 import com.protonvpn.android.base.ui.ProtonVpnPreview
 import com.protonvpn.android.base.ui.collectAsEffect
@@ -530,6 +533,31 @@ private fun ColumnScope.FeatureCategory(
                 onClick = onAlwaysOnClick
             )
         }
+        val context = LocalContext.current
+        val tzState by TimeZoneLocationManager.state.collectAsStateWithLifecycle()
+        val perAppKsState by PerAppKillSwitchManager.state.collectAsStateWithLifecycle()
+        SettingRowWithIcon(
+            icon = R.drawable.ic_vpn_status_information,
+            title = stringResource(id = R.string.settings_timezone_location_title),
+            settingValue = SettingValue.SettingStringRes(
+                if (tzState.isEnabled) R.string.netshield_state_on else R.string.netshield_state_off
+            ),
+            onClick = {
+                TimeZoneLocationManager.initialize(context)
+                TimeZoneLocationManager.setEnabled(context, !tzState.isEnabled)
+            }
+        )
+        SettingRowWithIcon(
+            icon = R.drawable.ic_kill_switch,
+            title = stringResource(id = R.string.settings_per_app_kill_switch_title),
+            settingValue = SettingValue.SettingStringRes(
+                if (perAppKsState.isEnabled) R.string.netshield_state_on else R.string.netshield_state_off
+            ),
+            onClick = {
+                PerAppKillSwitchManager.initialize(context)
+                PerAppKillSwitchManager.setEnabled(context, !perAppKsState.isEnabled)
+            }
+        )
     }
 }
 

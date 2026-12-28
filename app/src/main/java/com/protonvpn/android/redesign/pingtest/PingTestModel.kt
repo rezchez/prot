@@ -65,7 +65,7 @@ data class PingTestUiState(
 
     val estimatedDurationText: String
         get() {
-            val estimatedSeconds = totalCount * attemptsPerServer * 10
+            val estimatedSeconds = totalCount * attemptsPerServer
             val minutes = estimatedSeconds / 60
             val seconds = estimatedSeconds % 60
             return if (minutes > 0) "${minutes}m ${seconds}s" else "${seconds}s"

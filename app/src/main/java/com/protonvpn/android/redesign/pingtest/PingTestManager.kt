@@ -50,9 +50,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val PREFS_NAME = "ping_test_prefs"
-private const val KEY_ATTEMPTS = "key_connection_attempts"
-private const val DEFAULT_ATTEMPTS = 1
-private const val MAX_ATTEMPTS = 10
+private const val KEY_ATTEMPTS = "key_connection_timeout_seconds"
+private const val DEFAULT_ATTEMPTS = 10
+private const val MAX_ATTEMPTS = 300
 private const val CONNECT_TIMEOUT_MS = 15000L
 private const val TEARDOWN_TIMEOUT_MS = 8000L
 
@@ -149,7 +149,7 @@ class PingTestManager @Inject constructor(
         val parsed = trimmed.toIntOrNull()
         val error = when {
             trimmed.isEmpty() -> "Please enter a value"
-            parsed == null || parsed < 1 || parsed > MAX_ATTEMPTS -> "Enter a number between 1 and $MAX_ATTEMPTS"
+            parsed == null || parsed < 1 -> "Enter at least 1 second"
             else -> null
         }
         _state.update {
@@ -345,7 +345,10 @@ class PingTestManager @Inject constructor(
             var connectDuration: Long? = null
             var lastAttempt = 0
 
-            for (attempt in 1..attempts) {
+            val timeoutSeconds = attempts.coerceAtLeast(1)
+            val timeoutMs = timeoutSeconds * 1000L
+
+            for (attempt in 1..1) {
                 if (!scope.isActive) break
 
                 // Check if paused before attempt
@@ -360,15 +363,15 @@ class PingTestManager @Inject constructor(
                     it.copy(
                         currentTestingServer = server,
                         currentAttempt = attempt,
-                        currentStepDescription = "Testing ${server.displayName} (Attempt $attempt/$attempts)..."
+                        currentStepDescription = "Testing ${server.displayName} (${timeoutSeconds}s timeout)..."
                     )
                 }
 
                 allResultsMap[server.serverId] = ServerTestItem(
                     server = server,
                     status = ServerTestStatus.TESTING,
-                    currentAttempt = attempt,
-                    maxAttempts = attempts
+                    currentAttempt = timeoutSeconds,
+                    maxAttempts = timeoutSeconds
                 )
                 updateProgress(allServers, allResultsMap, workingMap, testedCount, workingCount, failedCount)
 
@@ -383,7 +386,7 @@ class PingTestManager @Inject constructor(
                 )
 
                 // Authoritative check: VpnState.Connected AND matching server
-                val connected = withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
+                val connected = withTimeoutOrNull(timeoutMs) {
                     vpnStateMonitor.status.first { status ->
                         status.state == VpnState.Connected &&
                             status.connectionParams?.server?.serverId == server.serverId

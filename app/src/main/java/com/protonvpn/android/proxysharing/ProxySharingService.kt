@@ -47,6 +47,17 @@ class ProxySharingService : Service() {
             return START_NOT_STICKY
         }
 
+        if (action == ACTION_REPOST) {
+            val prefs = ProxySharingPreferences(this)
+            if (prefs.isSharingEnabled) {
+                val notification = buildNotification()
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.notify(NOTIFICATION_ID, notification)
+                startForeground(NOTIFICATION_ID, notification)
+            }
+            return START_STICKY
+        }
+
         // Start Foreground Notification
         val notification = buildNotification()
         startForeground(NOTIFICATION_ID, notification)
@@ -129,6 +140,16 @@ class ProxySharingService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
         )
 
+        val repostIntent = Intent(this, ProxySharingService::class.java).apply {
+            action = ACTION_REPOST
+        }
+        val pRepostIntent = PendingIntent.getService(
+            this,
+            2,
+            repostIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
+        )
+
         val title = "VPN Proxy Sharing Active"
         val content = "LAN IP: $ip | SOCKS5: $socksPort | HTTP: $httpPort"
 
@@ -137,6 +158,8 @@ class ProxySharingService : Service() {
             .setContentTitle(title)
             .setContentText(content)
             .setOngoing(true)
+            .setAutoCancel(false)
+            .setDeleteIntent(pRepostIntent)
             .setContentIntent(pMainIntent)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop Sharing", pStopIntent)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -147,6 +170,7 @@ class ProxySharingService : Service() {
     companion object {
         const val ACTION_START = "com.protonvpn.android.proxysharing.START"
         const val ACTION_STOP = "com.protonvpn.android.proxysharing.STOP"
+        const val ACTION_REPOST = "com.protonvpn.android.proxysharing.REPOST"
         private const val CHANNEL_ID = "com.protonvpn.android.proxy_sharing"
         private const val NOTIFICATION_ID = 10808
     }
