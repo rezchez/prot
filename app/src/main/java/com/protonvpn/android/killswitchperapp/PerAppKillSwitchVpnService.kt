@@ -58,6 +58,8 @@ class PerAppKillSwitchVpnService : VpnService() {
 
     override fun onRevoke() {
         stopBlockhole()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
         super.onRevoke()
     }
 
@@ -91,13 +93,22 @@ class PerAppKillSwitchVpnService : VpnService() {
 
             if (addedAny) {
                 vpnInterface = builder.establish()
-                PerAppKillSwitchManager.setBlockingActive(vpnInterface != null)
+                val active = vpnInterface != null
+                PerAppKillSwitchManager.setBlockingActive(active)
+                if (!active) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
             } else {
                 PerAppKillSwitchManager.setBlockingActive(false)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
             }
         } catch (e: Exception) {
             ProtonLogger.logCustom(LogCategory.CONN, "PerAppKillSwitch failed to establish: ${e.message}")
             PerAppKillSwitchManager.setBlockingActive(false)
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
         }
     }
 
