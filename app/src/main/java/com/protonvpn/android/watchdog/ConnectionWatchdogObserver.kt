@@ -70,6 +70,13 @@ class ConnectionWatchdogObserver @Inject constructor(
                             continue
                         }
 
+                        if (!hasUnderlyingNetwork()) {
+                            failures = 0
+                            ConnectionWatchdogManager.recordNoNetwork()
+                            delay(NORMAL_INTERVAL_MS)
+                            continue
+                        }
+
                         val latencyMs = probeAnyEndpoint()
                         if (latencyMs != null) {
                             failures = 0
@@ -95,6 +102,18 @@ class ConnectionWatchdogObserver @Inject constructor(
                         }
                     }
                 }
+        }
+    }
+
+    private fun hasUnderlyingNetwork(): Boolean {
+        return try {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                ?: return true
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } catch (_: Exception) {
+            true
         }
     }
 

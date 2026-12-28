@@ -98,4 +98,14 @@ object ConnectionWatchdogManager {
             )
         }
     }
+
+    fun recordNoNetwork() {
+        _state.update {
+            it.copy(
+                consecutiveFailures = 0,
+                lastLatencyMs = null,
+                statusMessage = "بدون شبکه اینترنت گوشی (در حال انتظار)"
+            )
+        }
+    }
 }

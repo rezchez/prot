@@ -59,7 +59,8 @@ object ProxySharingManager {
     private var httpServer: HttpProxyServer? = null
     private var pacServer: PacServer? = null
 
-    private val activeConnections = AtomicInteger(0)
+    private val socksActiveConnections = AtomicInteger(0)
+    private val httpActiveConnections = AtomicInteger(0)
     private val totalBytes = AtomicLong(0L)
     private val totalBytesDownloaded = AtomicLong(0L)
     private val totalBytesUploaded = AtomicLong(0L)
@@ -115,7 +116,7 @@ object ProxySharingManager {
             socksServer = Socks5ProxyServer(
                 context = context.applicationContext,
                 port = prefs.socksPort,
-                onConnectionChanged = { updateActiveConnections() },
+                onConnectionChanged = { count -> updateSocksActiveConnections(count) },
                 onBytesTransferred = null,
                 onBytesUploaded = { bytes -> addUploadedBytes(bytes) },
                 onBytesDownloaded = { bytes -> addDownloadedBytes(bytes) }
@@ -126,7 +127,7 @@ object ProxySharingManager {
             httpServer = HttpProxyServer(
                 context = context.applicationContext,
                 port = prefs.httpPort,
-                onConnectionChanged = { updateActiveConnections() },
+                onConnectionChanged = { count -> updateHttpActiveConnections(count) },
                 onBytesTransferred = null,
                 onBytesUploaded = { bytes -> addUploadedBytes(bytes) },
                 onBytesDownloaded = { bytes -> addDownloadedBytes(bytes) }
@@ -159,7 +160,8 @@ object ProxySharingManager {
         pacServer?.stop()
         pacServer = null
 
-        activeConnections.set(0)
+        socksActiveConnections.set(0)
+        httpActiveConnections.set(0)
         updateState(context)
     }
 
@@ -184,7 +186,7 @@ object ProxySharingManager {
                     socksServer = Socks5ProxyServer(
                         context = context.applicationContext,
                         port = prefs.socksPort,
-                        onConnectionChanged = { updateActiveConnections() },
+                        onConnectionChanged = { count -> updateSocksActiveConnections(count) },
                         onBytesTransferred = null,
                         onBytesUploaded = { bytes -> addUploadedBytes(bytes) },
                         onBytesDownloaded = { bytes -> addDownloadedBytes(bytes) }
@@ -193,6 +195,7 @@ object ProxySharingManager {
             } else {
                 socksServer?.stop()
                 socksServer = null
+                socksActiveConnections.set(0)
             }
         }
         updateState(context)
@@ -208,7 +211,7 @@ object ProxySharingManager {
                     httpServer = HttpProxyServer(
                         context = context.applicationContext,
                         port = prefs.httpPort,
-                        onConnectionChanged = { updateActiveConnections() },
+                        onConnectionChanged = { count -> updateHttpActiveConnections(count) },
                         onBytesTransferred = null,
                         onBytesUploaded = { bytes -> addUploadedBytes(bytes) },
                         onBytesDownloaded = { bytes -> addDownloadedBytes(bytes) }
@@ -217,6 +220,7 @@ object ProxySharingManager {
             } else {
                 httpServer?.stop()
                 httpServer = null
+                httpActiveConnections.set(0)
             }
         }
         updateState(context)
@@ -253,7 +257,7 @@ object ProxySharingManager {
             socksServer = Socks5ProxyServer(
                 context = context.applicationContext,
                 port = port,
-                onConnectionChanged = { updateActiveConnections() },
+                onConnectionChanged = { count -> updateSocksActiveConnections(count) },
                 onBytesTransferred = null,
                 onBytesUploaded = { bytes -> addUploadedBytes(bytes) },
                 onBytesDownloaded = { bytes -> addDownloadedBytes(bytes) }
@@ -280,7 +284,7 @@ object ProxySharingManager {
             httpServer = HttpProxyServer(
                 context = context.applicationContext,
                 port = port,
-                onConnectionChanged = { updateActiveConnections() },
+                onConnectionChanged = { count -> updateHttpActiveConnections(count) },
                 onBytesTransferred = null,
                 onBytesUploaded = { bytes -> addUploadedBytes(bytes) },
                 onBytesDownloaded = { bytes -> addDownloadedBytes(bytes) }
@@ -401,9 +405,16 @@ object ProxySharingManager {
         totalBytes.addAndGet(bytes)
     }
 
-    private fun updateActiveConnections() {
-        val current = activeConnections.get()
-        _state.value = _state.value.copy(activeConnections = current)
+    private fun updateSocksActiveConnections(count: Int) {
+        socksActiveConnections.set(count.coerceAtLeast(0))
+        val total = socksActiveConnections.get() + httpActiveConnections.get()
+        _state.value = _state.value.copy(activeConnections = total)
+    }
+
+    private fun updateHttpActiveConnections(count: Int) {
+        httpActiveConnections.set(count.coerceAtLeast(0))
+        val total = socksActiveConnections.get() + httpActiveConnections.get()
+        _state.value = _state.value.copy(activeConnections = total)
     }
 
     private fun updateState(context: Context) {
@@ -426,7 +437,7 @@ object ProxySharingManager {
             isHttpRunning = httpServer != null,
             isPacRunning = pacServer != null,
             isVpnConnected = isVpn,
-            activeConnections = activeConnections.get(),
+            activeConnections = socksActiveConnections.get() + httpActiveConnections.get(),
             totalBytesTransferred = totalBytes.get(),
             totalBytesDownloaded = totalBytesDownloaded.get(),
             totalBytesUploaded = totalBytesUploaded.get(),
