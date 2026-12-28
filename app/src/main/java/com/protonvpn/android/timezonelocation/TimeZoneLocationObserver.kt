@@ -37,12 +37,16 @@ class TimeZoneLocationObserver @Inject constructor(
                 vpnStateMonitor.status,
                 TimeZoneLocationManager.state
             ) { status, tzState ->
-                Triple(status.state == VpnState.Connected, status.server?.exitCountry, tzState.isEnabled)
+                Triple(status.state, status.server?.exitCountry, tzState.isEnabled)
             }
                 .distinctUntilChanged()
-                .collectLatest { (isConnected, exitCountry, isEnabled) ->
+                .collectLatest { (vpnState, exitCountry, isEnabled) ->
+                    val isConnected = vpnState == VpnState.Connected
                     if (!isEnabled) {
                         wasConnected = false
+                        if (vpnState == VpnState.Disabled) {
+                            TimeZoneLocationManager.restorePreviousTimeZoneIfNeeded(context)
+                        }
                         return@collectLatest
                     }
                     if (isConnected) {
@@ -51,6 +55,8 @@ class TimeZoneLocationObserver @Inject constructor(
                     } else if (wasConnected) {
                         wasConnected = false
                         TimeZoneLocationManager.onServerDisconnected(context)
+                    } else if (vpnState == VpnState.Disabled) {
+                        TimeZoneLocationManager.restorePreviousTimeZoneIfNeeded(context)
                     }
                 }
         }

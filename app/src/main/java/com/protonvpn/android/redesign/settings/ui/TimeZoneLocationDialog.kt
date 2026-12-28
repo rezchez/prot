@@ -291,6 +291,7 @@ fun TimeZoneLocationDialog(
                     if (!state.previousTimeZoneId.isNullOrBlank()) {
                         HorizontalDivider(color = ProtonTheme.colors.separatorNorm)
                         val restoreCmd = TimeZoneLocationManager.getRestoreCommand(context)
+                        val shizukuRestoreCmd = TimeZoneLocationManager.getShizukuRestoreCommand(context)
                         Text(
                             text = "بازگردانی به تایم‌زون قبلی (${state.previousTimeZoneId}):",
                             style = ProtonTheme.typography.captionWeak,
@@ -298,19 +299,36 @@ fun TimeZoneLocationDialog(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "پس از قطع اتصال، Mock GPS پاک می‌شود و تایم‌زون به‌صورت خودکار (در صورت دسترسی سیستم یا Root) به حالت قبل برگردانده می‌شود.",
+                            text = "پس از قطع اتصال، Mock GPS پاک می‌شود و تایم‌زون به‌صورت خودکار (در صورت دسترسی سیستم، WRITE_SECURE_SETTINGS یا Root) به حالت قبل برگردانده می‌شود.",
                             style = ProtonTheme.typography.captionWeak,
                             color = ProtonTheme.colors.textWeak
+                        )
+                        Text(
+                            text = shizukuRestoreCmd,
+                            style = ProtonTheme.typography.captionWeak,
+                            color = ProtonTheme.colors.textNorm
                         )
                         TextButton(
                             onClick = {
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Restore TimeZone Command", restoreCmd))
-                                android.widget.Toast.makeText(context, "دستور بازگردانی کپی شد", android.widget.Toast.LENGTH_SHORT).show()
+                                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Shizuku Restore TimeZone Command", shizukuRestoreCmd))
+                                android.widget.Toast.makeText(context, "دستور بازگردانی Shizuku کپی شد", android.widget.Toast.LENGTH_SHORT).show()
                             }
                         ) {
                             Text(
-                                text = "کپی دستور بازگردانی",
+                                text = "کپی دستور بازگردانی Shizuku",
+                                style = ProtonTheme.typography.captionMedium
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Restore TimeZone Command", restoreCmd))
+                                android.widget.Toast.makeText(context, "دستور بازگردانی Root کپی شد", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        ) {
+                            Text(
+                                text = "کپی دستور بازگردانی Root",
                                 style = ProtonTheme.typography.captionMedium
                             )
                         }

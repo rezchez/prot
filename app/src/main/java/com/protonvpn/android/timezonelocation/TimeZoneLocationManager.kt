@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import com.protonvpn.android.logging.LogCategory
 import com.protonvpn.android.logging.ProtonLogger
+import com.protonvpn.android.utils.CountryTools
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -169,6 +170,139 @@ object TimeZoneLocationManager {
         CountryGeoInfo("SN", "Africa/Dakar", 14.7167, -17.4677),
         CountryGeoInfo("TZ", "Africa/Dar_es_Salaam", -6.7924, 39.2083),
         CountryGeoInfo("ET", "Africa/Addis_Ababa", 9.0320, 38.7469),
+        // Remaining Europe & territories
+        CountryGeoInfo("AD", "Europe/Andorra", 42.5063, 1.5218),
+        CountryGeoInfo("AX", "Europe/Mariehamn", 60.0973, 19.9348),
+        CountryGeoInfo("FO", "Atlantic/Faroe", 62.0079, -6.7910),
+        CountryGeoInfo("GG", "Europe/Guernsey", 49.4554, -2.5364),
+        CountryGeoInfo("GI", "Europe/Gibraltar", 36.1408, -5.3536),
+        CountryGeoInfo("IM", "Europe/Isle_of_Man", 54.1500, -4.4833),
+        CountryGeoInfo("JE", "Europe/Jersey", 49.1833, -2.1000),
+        CountryGeoInfo("LI", "Europe/Vaduz", 47.1410, 9.5209),
+        CountryGeoInfo("MC", "Europe/Monaco", 43.7384, 7.4246),
+        CountryGeoInfo("SM", "Europe/San_Marino", 43.9424, 12.4578),
+        CountryGeoInfo("VA", "Europe/Vatican", 41.9029, 12.4534),
+        CountryGeoInfo("XK", "Europe/Belgrade", 42.6629, 21.1655),
+        // Remaining Americas & Caribbean
+        CountryGeoInfo("AG", "America/Antigua", 17.1274, -61.8468),
+        CountryGeoInfo("AI", "America/Anguilla", 18.2206, -63.0686),
+        CountryGeoInfo("AW", "America/Aruba", 12.5211, -69.9683),
+        CountryGeoInfo("BB", "America/Barbados", 13.1939, -59.5432),
+        CountryGeoInfo("BL", "America/St_Barthelemy", 17.9000, -62.8333),
+        CountryGeoInfo("BM", "Atlantic/Bermuda", 32.3078, -64.7505),
+        CountryGeoInfo("BQ", "America/Kralendijk", 12.1443, -68.2655),
+        CountryGeoInfo("BS", "America/Nassau", 25.0443, -77.3504),
+        CountryGeoInfo("BZ", "America/Belize", 17.2510, -88.7590),
+        CountryGeoInfo("CU", "America/Havana", 23.1136, -82.3666),
+        CountryGeoInfo("CW", "America/Curacao", 12.1696, -68.9900),
+        CountryGeoInfo("DM", "America/Dominica", 15.3092, -61.3794),
+        CountryGeoInfo("FK", "Atlantic/Stanley", -51.6977, -57.8517),
+        CountryGeoInfo("GD", "America/Grenada", 12.0561, -61.7488),
+        CountryGeoInfo("GF", "America/Cayenne", 4.9224, -52.3135),
+        CountryGeoInfo("GL", "America/Nuuk", 64.1814, -51.6941),
+        CountryGeoInfo("GP", "America/Guadeloupe", 16.2650, -61.5510),
+        CountryGeoInfo("GS", "Atlantic/South_Georgia", -54.2810, -36.5092),
+        CountryGeoInfo("GY", "America/Guyana", 6.8013, -58.1551),
+        CountryGeoInfo("HN", "America/Tegucigalpa", 14.0723, -87.1921),
+        CountryGeoInfo("HT", "America/Port-au-Prince", 18.5944, -72.3074),
+        CountryGeoInfo("JM", "America/Jamaica", 18.0179, -76.8099),
+        CountryGeoInfo("KN", "America/St_Kitts", 17.3026, -62.7177),
+        CountryGeoInfo("KY", "America/Cayman", 19.3133, -81.2546),
+        CountryGeoInfo("LC", "America/St_Lucia", 14.0101, -60.9875),
+        CountryGeoInfo("MF", "America/Marigot", 18.0675, -63.0825),
+        CountryGeoInfo("MQ", "America/Martinique", 14.6161, -61.0588),
+        CountryGeoInfo("MS", "America/Montserrat", 16.7425, -62.1874),
+        CountryGeoInfo("NI", "America/Managua", 12.1150, -86.2362),
+        CountryGeoInfo("PM", "America/Miquelon", 46.7778, -56.1773),
+        CountryGeoInfo("SR", "America/Paramaribo", 5.8520, -55.2038),
+        CountryGeoInfo("SV", "America/El_Salvador", 13.6929, -89.2182),
+        CountryGeoInfo("SX", "America/Lower_Princes", 18.0425, -63.0548),
+        CountryGeoInfo("TC", "America/Grand_Turk", 21.4675, -71.1389),
+        CountryGeoInfo("TT", "America/Port_of_Spain", 10.6549, -61.5019),
+        CountryGeoInfo("VC", "America/St_Vincent", 13.1587, -61.2248),
+        CountryGeoInfo("VG", "America/Tortola", 18.4286, -64.6185),
+        CountryGeoInfo("VI", "America/St_Thomas", 18.3358, -64.8963),
+        // Remaining Middle East & Asia
+        CountryGeoInfo("BT", "Asia/Thimphu", 27.4728, 89.6393),
+        CountryGeoInfo("IO", "Indian/Chagos", -7.3346, 72.4243),
+        CountryGeoInfo("KP", "Asia/Pyongyang", 39.0392, 125.7625),
+        CountryGeoInfo("MV", "Indian/Maldives", 4.1755, 73.5093),
+        CountryGeoInfo("PS", "Asia/Hebron", 31.5326, 35.0998),
+        CountryGeoInfo("SY", "Asia/Damascus", 33.5138, 36.2765),
+        CountryGeoInfo("TL", "Asia/Dili", -8.5569, 125.5603),
+        CountryGeoInfo("YE", "Asia/Aden", 12.7855, 45.0187),
+        // Remaining Africa & Indian Ocean
+        CountryGeoInfo("AO", "Africa/Luanda", -8.8390, 13.2894),
+        CountryGeoInfo("BF", "Africa/Ouagadougou", 12.3714, -1.5197),
+        CountryGeoInfo("BI", "Africa/Bujumbura", -3.3614, 29.3599),
+        CountryGeoInfo("BJ", "Africa/Porto-Novo", 6.4969, 2.6289),
+        CountryGeoInfo("BW", "Africa/Gaborone", -24.6282, 25.9231),
+        CountryGeoInfo("CD", "Africa/Kinshasa", -4.4419, 15.2663),
+        CountryGeoInfo("CF", "Africa/Bangui", 4.3947, 18.5582),
+        CountryGeoInfo("CG", "Africa/Brazzaville", -4.2634, 15.2429),
+        CountryGeoInfo("CI", "Africa/Abidjan", 5.3600, -4.0083),
+        CountryGeoInfo("CM", "Africa/Douala", 4.0511, 9.7679),
+        CountryGeoInfo("CV", "Atlantic/Cape_Verde", 14.9330, -23.5133),
+        CountryGeoInfo("DJ", "Africa/Djibouti", 11.8251, 42.5903),
+        CountryGeoInfo("EH", "Africa/El_Aaiun", 27.1253, -13.1625),
+        CountryGeoInfo("ER", "Africa/Asmara", 15.3229, 38.9251),
+        CountryGeoInfo("GA", "Africa/Libreville", 0.4162, 9.4673),
+        CountryGeoInfo("GM", "Africa/Banjul", 13.4549, -16.5790),
+        CountryGeoInfo("GN", "Africa/Conakry", 9.6412, -13.5784),
+        CountryGeoInfo("GQ", "Africa/Malabo", 3.7504, 8.7371),
+        CountryGeoInfo("KM", "Indian/Comoro", -11.7172, 43.2473),
+        CountryGeoInfo("LR", "Africa/Monrovia", 6.3156, -10.8074),
+        CountryGeoInfo("LS", "Africa/Maseru", -29.3151, 27.4869),
+        CountryGeoInfo("LY", "Africa/Tripoli", 32.8872, 13.1913),
+        CountryGeoInfo("MG", "Indian/Antananarivo", -18.8792, 47.5079),
+        CountryGeoInfo("ML", "Africa/Bamako", 12.6392, -8.0029),
+        CountryGeoInfo("MR", "Africa/Nouakchott", 18.0735, -15.9582),
+        CountryGeoInfo("MU", "Indian/Mauritius", -20.1609, 57.5012),
+        CountryGeoInfo("MW", "Africa/Blantyre", -13.9626, 33.7741),
+        CountryGeoInfo("MZ", "Africa/Maputo", -25.9692, 32.5732),
+        CountryGeoInfo("NA", "Africa/Windhoek", -22.5609, 17.0658),
+        CountryGeoInfo("NE", "Africa/Niamey", 13.5116, 2.1254),
+        CountryGeoInfo("RE", "Indian/Reunion", -20.8821, 55.4507),
+        CountryGeoInfo("RW", "Africa/Kigali", -1.9441, 30.0619),
+        CountryGeoInfo("SC", "Indian/Mahe", -4.6191, 55.4513),
+        CountryGeoInfo("SD", "Africa/Khartoum", 15.5007, 32.5599),
+        CountryGeoInfo("SH", "Atlantic/St_Helena", -15.9387, -5.7089),
+        CountryGeoInfo("SL", "Africa/Freetown", 8.4657, -13.2317),
+        CountryGeoInfo("SO", "Africa/Mogadishu", 2.0469, 45.3182),
+        CountryGeoInfo("SS", "Africa/Juba", 4.8594, 31.5713),
+        CountryGeoInfo("ST", "Africa/Sao_Tome", 0.3302, 6.7333),
+        CountryGeoInfo("SZ", "Africa/Mbabane", -26.3054, 31.1367),
+        CountryGeoInfo("TD", "Africa/Ndjamena", 12.1348, 15.0557),
+        CountryGeoInfo("TG", "Africa/Lome", 6.1375, 1.2123),
+        CountryGeoInfo("UG", "Africa/Kampala", 0.3476, 32.5825),
+        CountryGeoInfo("YT", "Indian/Mayotte", -12.8275, 45.1662),
+        CountryGeoInfo("ZM", "Africa/Lusaka", -15.3875, 28.3228),
+        CountryGeoInfo("ZW", "Africa/Harare", -17.8252, 31.0335),
+        // Remaining Oceania & Pacific
+        CountryGeoInfo("AS", "Pacific/Pago_Pago", -14.2756, -170.7020),
+        CountryGeoInfo("CC", "Indian/Cocos", -12.1889, 96.8292),
+        CountryGeoInfo("CX", "Indian/Christmas", -10.4475, 105.6904),
+        CountryGeoInfo("FJ", "Pacific/Fiji", -18.1416, 178.4419),
+        CountryGeoInfo("FM", "Pacific/Pohnpei", 6.9147, 158.1610),
+        CountryGeoInfo("GU", "Pacific/Guam", 13.4443, 144.7937),
+        CountryGeoInfo("HM", "Indian/Kerguelen", -53.0818, 73.5042),
+        CountryGeoInfo("KI", "Pacific/Tarawa", 1.3291, 172.9790),
+        CountryGeoInfo("MH", "Pacific/Majuro", 7.1315, 171.1845),
+        CountryGeoInfo("MP", "Pacific/Saipan", 15.1850, 145.7467),
+        CountryGeoInfo("NC", "Pacific/Noumea", -22.2758, 166.4580),
+        CountryGeoInfo("NF", "Pacific/Norfolk", -29.0408, 167.9547),
+        CountryGeoInfo("NR", "Pacific/Nauru", -0.5228, 166.9315),
+        CountryGeoInfo("NU", "Pacific/Niue", -19.0544, -169.8672),
+        CountryGeoInfo("PF", "Pacific/Tahiti", -17.5516, -149.5585),
+        CountryGeoInfo("PG", "Pacific/Port_Moresby", -9.4438, 147.1803),
+        CountryGeoInfo("PN", "Pacific/Pitcairn", -25.0667, -130.1000),
+        CountryGeoInfo("PW", "Pacific/Palau", 7.5150, 134.5825),
+        CountryGeoInfo("SB", "Pacific/Guadalcanal", -9.4456, 159.9729),
+        CountryGeoInfo("TF", "Indian/Kerguelen", -49.3500, 70.2167),
+        CountryGeoInfo("TO", "Pacific/Tongatapu", -21.1393, -175.2049),
+        CountryGeoInfo("TV", "Pacific/Funafuti", -8.5211, 179.1962),
+        CountryGeoInfo("VU", "Pacific/Efate", -17.7333, 168.3273),
+        CountryGeoInfo("WF", "Pacific/Wallis", -13.2825, -176.1736),
     ).associateBy { it.countryCode }
 
     @Volatile
@@ -304,6 +438,7 @@ object TimeZoneLocationManager {
                 isMockLocationAllowed = mockAllowed,
                 activeCountryCode = prefs.lastCountryCode,
                 targetTimeZoneId = prefs.lastTimeZoneId,
+                previousTimeZoneId = prefs.previousTimeZoneId,
                 statusMessage = when {
                     !devEnabled -> "Developer Options غیرفعال است. ابتدا آن را فعال کنید."
                     !mockAllowed -> "برنامه به‌عنوان Mock Location App انتخاب نشده است."
@@ -379,12 +514,47 @@ object TimeZoneLocationManager {
     fun getGeoInfo(countryCode: String?): CountryGeoInfo? {
         if (countryCode.isNullOrBlank()) return null
         val normalized = countryCode.trim().uppercase()
-        return countryMap[normalized] ?: CountryGeoInfo(
-            countryCode = normalized,
-            timeZoneId = "Europe/Zurich",
-            latitude = 47.3769,
-            longitude = 8.5417
-        )
+        countryMap[normalized]?.let { return it }
+
+        // Find the geographically nearest mapped country using map bounds when available
+        val nearest = findNearestCountryGeoInfo(normalized)
+        if (nearest != null) {
+            return nearest.copy(countryCode = normalized)
+        }
+
+        // Continent-based fallback if map bounds are unavailable
+        val continent = CountryTools.oldMapLocations[normalized]?.continent
+        return when (continent) {
+            CountryTools.Continent.America -> CountryGeoInfo(normalized, "America/New_York", 40.7128, -74.0060)
+            CountryTools.Continent.Asia -> CountryGeoInfo(normalized, "Asia/Singapore", 1.3521, 103.8198)
+            CountryTools.Continent.AfricaAndMiddleEast -> CountryGeoInfo(normalized, "Africa/Cairo", 30.0444, 31.2357)
+            CountryTools.Continent.Oceania -> CountryGeoInfo(normalized, "Australia/Sydney", -33.8688, 151.2093)
+            CountryTools.Continent.Europe, null -> CountryGeoInfo(normalized, "Europe/Zurich", 47.3769, 8.5417)
+        }
+    }
+
+    private fun findNearestCountryGeoInfo(countryCode: String): CountryGeoInfo? {
+        val targetMapName = CountryTools.codeToMapCountryName[countryCode] ?: return null
+        val targetBounds = CountryTools.tvMapNameToBounds[targetMapName] ?: return null
+        val targetX = targetBounds.centerX().toDouble()
+        val targetY = targetBounds.centerY().toDouble()
+        val mapWidth = 1540.0
+
+        var bestInfo: CountryGeoInfo? = null
+        var bestDistSq = Double.MAX_VALUE
+        for ((code, info) in countryMap) {
+            val mapName = CountryTools.codeToMapCountryName[code] ?: continue
+            val bounds = CountryTools.tvMapNameToBounds[mapName] ?: continue
+            var dx = kotlin.math.abs(targetX - bounds.centerX().toDouble())
+            if (dx > mapWidth / 2.0) dx = mapWidth - dx
+            val dy = targetY - bounds.centerY().toDouble()
+            val distSq = dx * dx + dy * dy
+            if (distSq < bestDistSq) {
+                bestDistSq = distSq
+                bestInfo = info
+            }
+        }
+        return bestInfo
     }
 
     fun onServerConnected(context: Context, countryCode: String?) {
@@ -468,21 +638,27 @@ object TimeZoneLocationManager {
         val prefs = TimeZoneLocationPreferences(context)
         val prevTz = prefs.previousTimeZoneId
         val prevAuto = prefs.previousAutoTimeZone
+        val needsRestore = needsTimeZoneRestore(context, prevTz, prevAuto)
 
-        if (!prevTz.isNullOrBlank() && (TimeZone.getDefault().id != prevTz || prevAuto == 1)) {
-            restorePreviousTimeZoneAsync(context, prevTz, prevAuto)
+        if (!prevTz.isNullOrBlank()) {
+            if (needsRestore) {
+                restorePreviousTimeZoneAsync(context, prevTz, prevAuto)
+            } else {
+                prefs.previousTimeZoneId = null
+                prefs.previousAutoTimeZone = -1
+            }
         }
 
         _state.update {
             it.copy(
                 isDeveloperOptionsEnabled = devEnabled,
                 isMockLocationAllowed = mockAllowed,
-                previousTimeZoneId = prevTz,
+                previousTimeZoneId = if (needsRestore) prevTz else null,
                 mockLocationApplied = false,
                 timeZoneApplied = false,
                 statusMessage = when {
                     !it.isEnabled -> it.statusMessage
-                    !prevTz.isNullOrBlank() && TimeZone.getDefault().id != prevTz ->
+                    !prevTz.isNullOrBlank() && needsRestore ->
                         "قطع شده • Mock GPS پاک شد • در حال بازگردانی تایم‌زون به $prevTz"
                     else -> "قطع شده • Mock GPS پاک شد"
                 }
@@ -490,11 +666,47 @@ object TimeZoneLocationManager {
         }
     }
 
+    fun restorePreviousTimeZoneIfNeeded(context: Context) {
+        val prefs = TimeZoneLocationPreferences(context)
+        val prevTz = prefs.previousTimeZoneId ?: return
+        val prevAuto = prefs.previousAutoTimeZone
+        if (!needsTimeZoneRestore(context, prevTz, prevAuto)) {
+            prefs.previousTimeZoneId = null
+            prefs.previousAutoTimeZone = -1
+            _state.update { it.copy(previousTimeZoneId = null) }
+            return
+        }
+        restorePreviousTimeZoneAsync(context, prevTz, prevAuto)
+    }
+
+    private fun needsTimeZoneRestore(context: Context, prevTz: String?, prevAuto: Int): Boolean {
+        if (prevTz.isNullOrBlank()) return false
+        val currentTz = TimeZone.getDefault().id
+        val currentAuto = getAutoTimeZoneSetting(context)
+        val needsAutoRestore = prevAuto in 0..1 && currentAuto != prevAuto
+        return currentTz != prevTz || needsAutoRestore
+    }
+
+    private fun getAutoTimeZoneSetting(context: Context): Int {
+        return try {
+            Settings.Global.getInt(context.contentResolver, Settings.Global.AUTO_TIME_ZONE, 1)
+        } catch (_: Exception) {
+            1
+        }
+    }
+
     fun getRestoreCommand(context: Context): String {
         val prefs = TimeZoneLocationPreferences(context)
         val prevTz = prefs.previousTimeZoneId ?: TimeZone.getDefault().id
         val prevAuto = if (prefs.previousAutoTimeZone in 0..1) prefs.previousAutoTimeZone else 1
-        return "su -c \"setprop persist.sys.timezone $prevTz && settings put global auto_time_zone $prevAuto\""
+        return "su -c \"setprop persist.sys.timezone $prevTz && (service call alarm 3 s16 $prevTz >/dev/null 2>&1 || true) && settings put global auto_time_zone $prevAuto\""
+    }
+
+    fun getShizukuRestoreCommand(context: Context): String {
+        val prefs = TimeZoneLocationPreferences(context)
+        val prevTz = prefs.previousTimeZoneId ?: TimeZone.getDefault().id
+        val prevAuto = if (prefs.previousAutoTimeZone in 0..1) prefs.previousAutoTimeZone else 1
+        return "settings put global auto_time_zone $prevAuto && service call alarm 3 s16 $prevTz"
     }
 
     private fun restorePreviousTimeZoneAsync(context: Context, prevTz: String, prevAuto: Int) {
@@ -510,10 +722,25 @@ object TimeZoneLocationManager {
             } catch (_: Exception) {
             }
 
-            // 2. Fallback: try Root (su) command silently
+            // 2. If auto_time_zone was enabled before, try WRITE_SECURE_SETTINGS (e.g. adb/Shizuku grant)
+            if (autoVal == 1) {
+                try {
+                    val putOk = Settings.Global.putInt(
+                        appContext.contentResolver,
+                        Settings.Global.AUTO_TIME_ZONE,
+                        1
+                    )
+                    if (putOk && TimeZone.getDefault().id == prevTz) {
+                        restored = true
+                    }
+                } catch (_: Exception) {
+                }
+            }
+
+            // 3. Fallback: try Root (su) command silently (including AlarmManager service call for immediate broadcast)
             if (!restored) {
                 try {
-                    val cmd = "setprop persist.sys.timezone $prevTz && settings put global auto_time_zone $autoVal"
+                    val cmd = "setprop persist.sys.timezone $prevTz && (service call alarm 3 s16 $prevTz >/dev/null 2>&1 || true) && settings put global auto_time_zone $autoVal"
                     val process = Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
                     restored = process.waitFor() == 0
                 } catch (_: Exception) {
@@ -534,7 +761,7 @@ object TimeZoneLocationManager {
                 _state.update {
                     it.copy(
                         previousTimeZoneId = prevTz,
-                        statusMessage = "قطع شده • Mock GPS پاک شد • برای بازگردانی زمان قبلی ($prevTz) روی تنظیمات تاریخ و ساعت بزنید"
+                        statusMessage = "قطع شده • Mock GPS پاک شد • برای بازگردانی زمان قبلی ($prevTz) از دستور Shizuku/Root یا تنظیمات تاریخ و ساعت استفاده کنید"
                     )
                 }
             }
