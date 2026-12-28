@@ -385,18 +385,6 @@ fun SettingsView(
                 )
 
                 SettingRowWithIcon(
-                    icon = CoreR.drawable.ic_proton_grid_2,
-                    title = stringResource(id = R.string.settings_change_icon_title),
-                    trailingIcon = null,
-                    trailingIconTint = false,
-                    onClick = onIconChangeClick
-                )
-                SettingRowWithIcon(
-                    icon = CoreR.drawable.ic_proton_mobile,
-                    title = stringResource(id = R.string.settings_widget_title),
-                    onClick = onWidgetClick
-                )
-                SettingRowWithIcon(
                     icon = CoreR.drawable.ic_proton_arrow_rotate_right,
                     title = stringResource(id = R.string.settings_backup_restore_title),
                     onClick = onBackupRestoreClick
@@ -406,17 +394,6 @@ fun SettingsView(
                 modifier = horizontalItemPadding,
                 stringResource(id = R.string.settings_category_support)
             ) {
-                SettingRowWithIcon(
-                    icon = CoreR.drawable.ic_proton_life_ring,
-                    title = stringResource(id = R.string.settings_help_center_title),
-                    trailingIcon = CoreR.drawable.ic_proton_arrow_out_square,
-                    onClick = onOnHelpCenterClick,
-                )
-                SettingRowWithIcon(
-                    icon = CoreR.drawable.ic_proton_bug,
-                    onClick = onReportBugClick,
-                    title = stringResource(id = R.string.settings_report_issue_title)
-                )
                 SettingRowWithIcon(
                     icon = CoreR.drawable.ic_proton_code,
                     onClick = onDebugLogsClick,
@@ -438,12 +415,6 @@ fun SettingsView(
                     icon = CoreR.drawable.ic_proton_users,
                     title = stringResource(id = R.string.settings_fight_censorship_title),
                     onClick = onHelpFightClick
-                )
-                SettingRowWithIcon(
-                    icon = CoreR.drawable.ic_proton_star,
-                    title = stringResource(id = R.string.settings_rate_us_title),
-                    trailingIcon = CoreR.drawable.ic_proton_arrow_out_square,
-                    onClick = onRateUsClick
                 )
 
                 Spacer(modifier = Modifier.size(8.dp))
