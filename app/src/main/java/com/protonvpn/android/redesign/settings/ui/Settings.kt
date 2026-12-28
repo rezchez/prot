@@ -565,6 +565,21 @@ private fun ColumnScope.FeatureCategory(
             }
         )
 
+        val watchdogState by com.protonvpn.android.watchdog.ConnectionWatchdogManager.state.collectAsStateWithLifecycle()
+        val watchdogSubtitle = if (watchdogState.reconnectCount > 0) {
+            "${watchdogState.statusMessage} • اتصال مجدد: ${watchdogState.reconnectCount}"
+        } else {
+            watchdogState.statusMessage
+        }
+        SettingRowWithIcon(
+            icon = CoreR.drawable.ic_proton_arrow_rotate_right,
+            title = "اتصال مجدد هوشمند (Watchdog)",
+            settingValue = SettingValue.SettingText(watchdogSubtitle),
+            onClick = {
+                com.protonvpn.android.watchdog.ConnectionWatchdogManager.setEnabled(context, !watchdogState.isEnabled)
+            }
+        )
+
         if (showTzDialog) {
             TimeZoneLocationDialog(onDismiss = { showTzDialog = false })
         }

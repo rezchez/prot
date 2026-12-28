@@ -192,6 +192,9 @@ fun HomeRoute(
         onDisconnect = remember(homeViewModel) {
             { homeViewModel.disconnect(DisconnectTrigger.ConnectionCard) }
         },
+        onReconnect = remember(homeViewModel, vpnUiDelegate) {
+            { homeViewModel.reconnect(vpnUiDelegate) }
+        },
         onPauseClicked = homeViewModel::openPauseDialog,
         onResumePauseClicked = homeViewModel::resumeVpn,
         onCancelPauseClicked = homeViewModel::cancelPause,
@@ -529,6 +532,7 @@ fun HomeView(
                     upsellContent = upsellCarouselContent,
                     onConnectClicked = connectionCardComponent.onConnect,
                     onDisconnectClicked = connectionCardComponent.onDisconnect,
+                    onReconnectClicked = connectionCardComponent.onReconnect,
                     onPauseClicked = connectionCardComponent.onPauseClicked,
                     onResumePauseClicked = connectionCardComponent.onResumePauseClicked,
                     onCancelPauseClicked = connectionCardComponent.onCancelPauseClicked,
@@ -651,6 +655,7 @@ data class ConnectionCardComponent(
     val changeServerState: ChangeServerViewState?,
     val onConnect: () -> Unit,
     val onDisconnect: () -> Unit,
+    val onReconnect: () -> Unit = {},
     val onPauseClicked: () -> Unit = {},
     val onResumePauseClicked: () -> Unit = {},
     val onCancelPauseClicked: () -> Unit = {},

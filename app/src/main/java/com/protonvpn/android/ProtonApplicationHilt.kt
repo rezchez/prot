@@ -29,6 +29,7 @@ import com.protonvpn.android.promooffers.data.TestNotificationLoader
 import com.protonvpn.android.telemetry.onboarding.OnboardingTelemetry
 import com.protonvpn.android.timezonelocation.TimeZoneLocationObserver
 import com.protonvpn.android.utils.SentryIntegration
+import com.protonvpn.android.watchdog.ConnectionWatchdogObserver
 import com.protonvpn.android.utils.isMainProcess
 import dagger.hilt.android.HiltAndroidApp
 import me.proton.core.auth.presentation.MissingScopeInitializer
@@ -46,6 +47,7 @@ class ProtonApplicationHilt : ProtonApplication(), Configuration.Provider {
     @Inject lateinit var memoryMonitor: dagger.Lazy<MemoryMonitor>
     @Inject lateinit var timeZoneLocationObserver: dagger.Lazy<TimeZoneLocationObserver>
     @Inject lateinit var perAppKillSwitchObserver: dagger.Lazy<PerAppKillSwitchObserver>
+    @Inject lateinit var connectionWatchdogObserver: dagger.Lazy<ConnectionWatchdogObserver>
 
     override fun onCreate() {
         super.onCreate()
@@ -71,6 +73,7 @@ class ProtonApplicationHilt : ProtonApplication(), Configuration.Provider {
             com.protonvpn.android.utils.GeoRoutingManager.initialize(this)
             timeZoneLocationObserver.get().start()
             perAppKillSwitchObserver.get().start()
+            connectionWatchdogObserver.get().start()
         }
     }
 

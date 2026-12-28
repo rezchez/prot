@@ -130,6 +130,7 @@ fun VpnConnectionCard(
     viewState: VpnConnectionCardViewState,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
+    onReconnect: (() -> Unit)? = null,
     onOpenConnectionPanel: () -> Unit,
     onOpenDefaultConnection: () -> Unit,
     modifier: Modifier = Modifier,
@@ -229,7 +230,38 @@ fun VpnConnectionCard(
                     }
                 } else if (viewState.isConnectedOrConnecting) {
                     val text = stringResource(viewState.mainButtonLabelRes)
-                    VpnWeakSolidButton(text = text, onClick = onDisconnect, modifier = connectButtonModifier)
+                    if (onReconnect != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            VpnWeakSolidButton(
+                                text = text,
+                                onClick = onDisconnect,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = ProtonTheme.colors.backgroundSecondary,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clickable(onClick = onReconnect)
+                                    .testTag("reconnectButton")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(CoreR.drawable.ic_proton_arrow_rotate_right),
+                                        contentDescription = "Reconnect",
+                                        tint = ProtonTheme.colors.iconNorm,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        VpnWeakSolidButton(text = text, onClick = onDisconnect, modifier = connectButtonModifier)
+                    }
                     if (viewState.canPause && onPause != null) {
                         Spacer(Modifier.height(8.dp))
                         VpnWeakSolidButton(

@@ -417,6 +417,11 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun reconnect(vpnUiDelegate: VpnUiDelegate) {
+        ProtonLogger.log(UiConnect, "Home: manual reconnect requested")
+        vpnConnectionManager.reconnect("home_reconnect_button", vpnUiDelegate)
+    }
+
     private suspend fun shouldShowSmartConnectionPreferencesDiscovery(): Boolean {
         val vpnUser = currentUser.vpnUser() ?: return false
 
