@@ -91,32 +91,84 @@ object TimeZoneLocationManager {
         CountryGeoInfo("EE", "Europe/Tallinn", 59.4370, 24.7536),
         CountryGeoInfo("LV", "Europe/Riga", 56.9496, 24.1052),
         CountryGeoInfo("LT", "Europe/Vilnius", 54.6872, 25.2797),
+        CountryGeoInfo("AL", "Europe/Tirane", 41.3275, 19.8187),
+        CountryGeoInfo("BA", "Europe/Sarajevo", 43.8563, 18.4131),
+        CountryGeoInfo("ME", "Europe/Podgorica", 42.4304, 19.2594),
+        CountryGeoInfo("MK", "Europe/Skopje", 41.9973, 21.4280),
+        CountryGeoInfo("CY", "Asia/Nicosia", 35.1856, 33.3823),
+        CountryGeoInfo("MT", "Europe/Malta", 35.8989, 14.5146),
+        CountryGeoInfo("BY", "Europe/Minsk", 53.9006, 27.5590),
+        CountryGeoInfo("RU", "Europe/Moscow", 55.7558, 37.6173),
         // Middle East & Eurasia
         CountryGeoInfo("TR", "Europe/Istanbul", 41.0082, 28.9784),
         CountryGeoInfo("AE", "Asia/Dubai", 25.2048, 55.2708),
+        CountryGeoInfo("SA", "Asia/Riyadh", 24.7136, 46.6753),
+        CountryGeoInfo("QA", "Asia/Qatar", 25.2854, 51.5310),
+        CountryGeoInfo("KW", "Asia/Kuwait", 29.3759, 47.9774),
+        CountryGeoInfo("BH", "Asia/Bahrain", 26.2285, 50.5860),
+        CountryGeoInfo("OM", "Asia/Muscat", 23.5880, 58.3829),
+        CountryGeoInfo("JO", "Asia/Amman", 31.9454, 35.9284),
+        CountryGeoInfo("IQ", "Asia/Baghdad", 33.3152, 44.3661),
+        CountryGeoInfo("LB", "Asia/Beirut", 33.8938, 35.5018),
         CountryGeoInfo("IL", "Asia/Jerusalem", 31.7683, 35.2137),
         CountryGeoInfo("GE", "Asia/Tbilisi", 41.7151, 44.8271),
         CountryGeoInfo("AM", "Asia/Yerevan", 40.1792, 44.4991),
         CountryGeoInfo("AZ", "Asia/Baku", 40.4093, 49.8671),
+        CountryGeoInfo("KZ", "Asia/Almaty", 43.2389, 76.8897),
+        CountryGeoInfo("UZ", "Asia/Tashkent", 41.2995, 69.2401),
+        CountryGeoInfo("KG", "Asia/Bishkek", 42.8746, 74.5698),
+        CountryGeoInfo("TJ", "Asia/Dushanbe", 38.5598, 68.7870),
+        CountryGeoInfo("TM", "Asia/Ashgabat", 37.9601, 58.3261),
+        CountryGeoInfo("AF", "Asia/Kabul", 34.5553, 69.2075),
         CountryGeoInfo("IR", "Asia/Tehran", 35.6892, 51.3890),
         // Asia-Pacific
+        CountryGeoInfo("CN", "Asia/Shanghai", 31.2304, 121.4737),
         CountryGeoInfo("JP", "Asia/Tokyo", 35.6762, 139.6503),
         CountryGeoInfo("KR", "Asia/Seoul", 37.5665, 126.9780),
         CountryGeoInfo("TW", "Asia/Taipei", 25.0330, 121.5654),
         CountryGeoInfo("HK", "Asia/Hong_Kong", 22.3193, 114.1694),
+        CountryGeoInfo("MO", "Asia/Macau", 22.1987, 113.5439),
         CountryGeoInfo("SG", "Asia/Singapore", 1.3521, 103.8198),
         CountryGeoInfo("MY", "Asia/Kuala_Lumpur", 3.1390, 101.6869),
         CountryGeoInfo("ID", "Asia/Jakarta", -6.2088, 106.8456),
         CountryGeoInfo("TH", "Asia/Bangkok", 13.7563, 100.5018),
         CountryGeoInfo("VN", "Asia/Ho_Chi_Minh", 10.8231, 106.6297),
+        CountryGeoInfo("KH", "Asia/Phnom_Penh", 11.5564, 104.9282),
+        CountryGeoInfo("LA", "Asia/Vientiane", 17.9757, 102.6331),
+        CountryGeoInfo("MM", "Asia/Yangon", 16.8409, 96.1735),
+        CountryGeoInfo("MN", "Asia/Ulaanbaatar", 47.8864, 106.9057),
         CountryGeoInfo("PH", "Asia/Manila", 14.5995, 120.9842),
+        CountryGeoInfo("BN", "Asia/Brunei", 4.9031, 114.9398),
         CountryGeoInfo("IN", "Asia/Kolkata", 28.6139, 77.2090),
+        CountryGeoInfo("PK", "Asia/Karachi", 24.8607, 67.0011),
+        CountryGeoInfo("BD", "Asia/Dhaka", 23.8103, 90.4125),
+        CountryGeoInfo("LK", "Asia/Colombo", 6.9271, 79.8612),
+        CountryGeoInfo("NP", "Asia/Kathmandu", 27.7172, 85.3240),
         CountryGeoInfo("AU", "Australia/Sydney", -33.8688, 151.2093),
         CountryGeoInfo("NZ", "Pacific/Auckland", -36.8509, 174.7645),
+        // Central & South America extras
+        CountryGeoInfo("CR", "America/Costa_Rica", 9.9281, -84.0907),
+        CountryGeoInfo("PA", "America/Panama", 8.9824, -79.5199),
+        CountryGeoInfo("EC", "America/Guayaquil", -0.1807, -78.4678),
+        CountryGeoInfo("VE", "America/Caracas", 10.4806, -66.9036),
+        CountryGeoInfo("UY", "America/Montevideo", -34.9011, -56.1645),
+        CountryGeoInfo("PY", "America/Asuncion", -25.2637, -57.5759),
+        CountryGeoInfo("BO", "America/La_Paz", -16.4897, -68.1193),
+        CountryGeoInfo("DO", "America/Santo_Domingo", 18.4861, -69.9312),
+        CountryGeoInfo("PR", "America/Puerto_Rico", 18.4655, -66.1057),
+        CountryGeoInfo("GT", "America/Guatemala", 14.6349, -90.5069),
         // Africa
         CountryGeoInfo("ZA", "Africa/Johannesburg", -26.2041, 28.0473),
         CountryGeoInfo("NG", "Africa/Lagos", 6.5244, 3.3792),
         CountryGeoInfo("EG", "Africa/Cairo", 30.0444, 31.2357),
+        CountryGeoInfo("DZ", "Africa/Algiers", 36.7538, 3.0588),
+        CountryGeoInfo("MA", "Africa/Casablanca", 33.5731, -7.5898),
+        CountryGeoInfo("TN", "Africa/Tunis", 36.8065, 10.1815),
+        CountryGeoInfo("KE", "Africa/Nairobi", -1.2921, 36.8219),
+        CountryGeoInfo("GH", "Africa/Accra", 5.6037, -0.1870),
+        CountryGeoInfo("SN", "Africa/Dakar", 14.7167, -17.4677),
+        CountryGeoInfo("TZ", "Africa/Dar_es_Salaam", -6.7924, 39.2083),
+        CountryGeoInfo("ET", "Africa/Addis_Ababa", 9.0320, 38.7469),
     ).associateBy { it.countryCode }
 
     @Volatile
@@ -326,7 +378,13 @@ object TimeZoneLocationManager {
 
     fun getGeoInfo(countryCode: String?): CountryGeoInfo? {
         if (countryCode.isNullOrBlank()) return null
-        return countryMap[countryCode.trim().uppercase()]
+        val normalized = countryCode.trim().uppercase()
+        return countryMap[normalized] ?: CountryGeoInfo(
+            countryCode = normalized,
+            timeZoneId = "Europe/Zurich",
+            latitude = 47.3769,
+            longitude = 8.5417
+        )
     }
 
     fun onServerConnected(context: Context, countryCode: String?) {
