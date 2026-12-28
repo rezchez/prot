@@ -109,6 +109,9 @@ fun PingTestScreen(
             state = state,
             onDismiss = { viewModel.onShowCountryFilter(false) },
             onToggleCountry = viewModel::onToggleCountry,
+            onToggleExcludeSecureCore = viewModel::onToggleExcludeSecureCore,
+            onToggleExcludeTor = viewModel::onToggleExcludeTor,
+            onToggleCity = viewModel::onToggleCity,
             onSelectAll = viewModel::onSelectAllCountries
         )
     }
@@ -420,14 +423,19 @@ private fun CountryFilterBottomSheet(
     state: PingTestUiState,
     onDismiss: () -> Unit,
     onToggleCountry: (String) -> Unit,
+    onToggleExcludeSecureCore: () -> Unit,
+    onToggleExcludeTor: () -> Unit,
+    onToggleCity: (String, String) -> Unit,
     onSelectAll: () -> Unit,
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    var expandedCountries by remember { mutableStateOf<Set<String>>(emptySet()) }
     val filteredCountries = remember(state.availableCountries, searchQuery) {
         if (searchQuery.isBlank()) state.availableCountries
-        else state.availableCountries.filter {
-            it.countryName.contains(searchQuery, ignoreCase = true) ||
-                it.countryCode.contains(searchQuery, ignoreCase = true)
+        else state.availableCountries.filter { country ->
+            country.countryName.contains(searchQuery, ignoreCase = true) ||
+                country.countryCode.contains(searchQuery, ignoreCase = true) ||
+                country.cities.any { it.cityName.contains(searchQuery, ignoreCase = true) }
         }
     }
 
@@ -448,16 +456,63 @@ private fun CountryFilterBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Select Countries for Ping Test",
+                    text = "Select Countries & Cities",
                     style = ProtonTheme.typography.body1Medium,
                     fontWeight = FontWeight.Bold
                 )
 
                 TextButton(onClick = onSelectAll) {
                     Text(
-                        text = if (state.selectedCountryCodes.isEmpty()) "Selected: All" else "Select All",
+                        text = if (state.selectedCountryCodes.isEmpty() && state.excludedCities.isEmpty()) "Selected: All" else "Select All",
                         style = ProtonTheme.typography.body2Medium,
                         fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            // Exclude Secure Core & Tor toggles
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(ProtonTheme.colors.backgroundSecondary)
+                        .clickable { onToggleExcludeSecureCore() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = state.excludeSecureCore,
+                        onCheckedChange = { onToggleExcludeSecureCore() }
+                    )
+                    Text(
+                        text = "حذف Secure Core",
+                        style = ProtonTheme.typography.captionRegular,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(ProtonTheme.colors.backgroundSecondary)
+                        .clickable { onToggleExcludeTor() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = state.excludeTor,
+                        onCheckedChange = { onToggleExcludeTor() }
+                    )
+                    Text(
+                        text = "حذف Tor",
+                        style = ProtonTheme.typography.captionRegular,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -465,7 +520,7 @@ private fun CountryFilterBottomSheet(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search country...", style = ProtonTheme.typography.captionRegular) },
+                placeholder = { Text("Search country or city...", style = ProtonTheme.typography.captionRegular) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -480,41 +535,129 @@ private fun CountryFilterBottomSheet(
             ) {
                 items(filteredCountries, key = { it.countryCode }) { country ->
                     val isSelected = state.selectedCountryCodes.isEmpty() || state.selectedCountryCodes.contains(country.countryCode)
-                    Row(
+                    val isExpanded = expandedCountries.contains(country.countryCode) ||
+                        (searchQuery.isNotBlank() && country.cities.any { it.cityName.contains(searchQuery, ignoreCase = true) })
+                    val visibleCities = if (searchQuery.isBlank() || country.countryName.contains(searchQuery, ignoreCase = true)) {
+                        country.cities
+                    } else {
+                        country.cities.filter { it.cityName.contains(searchQuery, ignoreCase = true) }
+                    }
+                    val excludedCountInCountry = country.cities.count { state.isCityExcluded(country.countryCode, it.cityName) }
+
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onToggleCountry(country.countryCode) }
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .background(if (isExpanded) ProtonTheme.colors.backgroundSecondary.copy(alpha = 0.5f) else ProtonTheme.colors.backgroundNorm)
                     ) {
                         Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    expandedCountries = if (expandedCountries.contains(country.countryCode)) {
+                                        expandedCountries - country.countryCode
+                                    } else {
+                                        expandedCountries + country.countryCode
+                                    }
+                                }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Flag(
-                                exitCountry = CountryId(country.countryCode),
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(CircleShape)
-                            )
-                            Text(
-                                text = country.countryName,
-                                style = ProtonTheme.typography.body1Regular,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = "(${country.serverCount})",
-                                style = ProtonTheme.typography.captionRegular,
-                                color = ProtonTheme.colors.textWeak
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Flag(
+                                    exitCountry = CountryId(country.countryCode),
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                )
+                                Column {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = country.countryName,
+                                            style = ProtonTheme.typography.body1Regular,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        Text(
+                                            text = "(${country.serverCount})",
+                                            style = ProtonTheme.typography.captionRegular,
+                                            color = ProtonTheme.colors.textWeak
+                                        )
+                                    }
+                                    if (country.cities.isNotEmpty()) {
+                                        val cityHint = if (excludedCountInCountry > 0) {
+                                            "${country.cities.size} شهر • $excludedCountInCountry مستثنی ${if (isExpanded) "▲" else "▼"}"
+                                        } else {
+                                            "${country.cities.size} شهر ${if (isExpanded) "▲" else "▼"}"
+                                        }
+                                        Text(
+                                            text = cityHint,
+                                            style = ProtonTheme.typography.captionRegular,
+                                            color = ProtonTheme.colors.brandNorm
+                                        )
+                                    }
+                                }
+                            }
+
+                            Checkbox(
+                                checked = isSelected,
+                                onCheckedChange = { onToggleCountry(country.countryCode) }
                             )
                         }
 
-                        Checkbox(
-                            checked = isSelected,
-                            onCheckedChange = { onToggleCountry(country.countryCode) }
-                        )
+                        if (isExpanded && visibleCities.isNotEmpty()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 34.dp, end = 8.dp, bottom = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                visibleCities.forEach { city ->
+                                    val cityChecked = isSelected && !state.isCityExcluded(country.countryCode, city.cityName)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .clickable(enabled = isSelected) {
+                                                onToggleCity(country.countryCode, city.cityName)
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = city.cityName,
+                                                style = ProtonTheme.typography.body2Medium,
+                                                color = if (isSelected) ProtonTheme.colors.textNorm else ProtonTheme.colors.textWeak
+                                            )
+                                            Text(
+                                                text = "(${city.serverCount})",
+                                                style = ProtonTheme.typography.captionRegular,
+                                                color = ProtonTheme.colors.textWeak
+                                            )
+                                        }
+                                        Checkbox(
+                                            checked = cityChecked,
+                                            enabled = isSelected,
+                                            onCheckedChange = {
+                                                onToggleCity(country.countryCode, city.cityName)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

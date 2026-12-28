@@ -58,6 +58,18 @@ class PingTestViewModel @Inject constructor(
         pingTestManager.toggleCountrySelection(countryCode)
     }
 
+    fun onToggleExcludeSecureCore() {
+        pingTestManager.toggleExcludeSecureCore()
+    }
+
+    fun onToggleExcludeTor() {
+        pingTestManager.toggleExcludeTor()
+    }
+
+    fun onToggleCity(countryCode: String, cityName: String) {
+        pingTestManager.toggleCitySelection(countryCode, cityName)
+    }
+
     fun onSelectAllCountries() {
         pingTestManager.selectAllCountries()
     }

@@ -29,10 +29,16 @@ data class ServerTestItem(
     val errorMessage: String? = null
 )
 
+data class PingCityItem(
+    val cityName: String,
+    val serverCount: Int
+)
+
 data class PingCountryItem(
     val countryCode: String,
     val countryName: String,
-    val serverCount: Int
+    val serverCount: Int,
+    val cities: List<PingCityItem> = emptyList()
 )
 
 data class PingTestUiState(
@@ -57,6 +63,9 @@ data class PingTestUiState(
     val selectedTab: PingTestTab = PingTestTab.WORKING,
     val availableCountries: List<PingCountryItem> = emptyList(),
     val selectedCountryCodes: Set<String> = emptySet(),
+    val excludeSecureCore: Boolean = false,
+    val excludeTor: Boolean = false,
+    val excludedCities: Set<String> = emptySet(),
     val showCountryFilterSheet: Boolean = false,
     val savedProfileServerIds: Set<String> = emptySet()
 ) {
@@ -71,12 +80,21 @@ data class PingTestUiState(
             return if (minutes > 0) "${minutes}m ${seconds}s" else "${seconds}s"
         }
 
+    fun isCityExcluded(countryCode: String, cityName: String): Boolean =
+        excludedCities.contains("$countryCode|$cityName")
+
     val selectedCountriesSummary: String
         get() {
-            return if (selectedCountryCodes.isEmpty() || selectedCountryCodes.size == availableCountries.size) {
+            val base = if (selectedCountryCodes.isEmpty() || selectedCountryCodes.size == availableCountries.size) {
                 "All countries (${availableCountries.size})"
             } else {
                 "${selectedCountryCodes.size} of ${availableCountries.size} countries ($totalCount servers)"
             }
+            val tags = buildList {
+                if (excludeSecureCore) add("no SC")
+                if (excludeTor) add("no Tor")
+                if (excludedCities.isNotEmpty()) add("-${excludedCities.size} city")
+            }
+            return if (tags.isEmpty()) base else "$base • ${tags.joinToString(", ")}"
         }
 }

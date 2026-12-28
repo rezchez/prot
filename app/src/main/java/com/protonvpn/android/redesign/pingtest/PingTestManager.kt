@@ -51,6 +51,9 @@ import javax.inject.Singleton
 
 private const val PREFS_NAME = "ping_test_prefs"
 private const val KEY_ATTEMPTS = "key_connection_timeout_seconds"
+private const val KEY_EXCLUDE_SECURE_CORE = "key_exclude_secure_core"
+private const val KEY_EXCLUDE_TOR = "key_exclude_tor"
+private const val KEY_EXCLUDED_CITIES = "key_excluded_cities"
 private const val DEFAULT_ATTEMPTS = 10
 private const val MAX_ATTEMPTS = 300
 private const val CONNECT_TIMEOUT_MS = 15000L
@@ -73,34 +76,26 @@ class PingTestManager @Inject constructor(
     private val _state = MutableStateFlow(
         PingTestUiState(
             attemptsPerServer = prefs.getInt(KEY_ATTEMPTS, DEFAULT_ATTEMPTS).coerceIn(1, MAX_ATTEMPTS),
-            attemptsInputText = prefs.getInt(KEY_ATTEMPTS, DEFAULT_ATTEMPTS).coerceIn(1, MAX_ATTEMPTS).toString()
+            attemptsInputText = prefs.getInt(KEY_ATTEMPTS, DEFAULT_ATTEMPTS).coerceIn(1, MAX_ATTEMPTS).toString(),
+            excludeSecureCore = prefs.getBoolean(KEY_EXCLUDE_SECURE_CORE, false),
+            excludeTor = prefs.getBoolean(KEY_EXCLUDE_TOR, false),
+            excludedCities = prefs.getStringSet(KEY_EXCLUDED_CITIES, emptySet())?.toSet() ?: emptySet()
         )
     )
     val state: StateFlow<PingTestUiState> = _state.asStateFlow()
 
     init {
-        // Load initial server list, build available countries list, and observe active connection
+        // Load initial server list, build available countries/cities list, and observe active connection
         scope.launch {
             serverManager.allServersFlow.collect { servers ->
-                val validServers = servers.filter { it.online || it.isVisible }
-                val countries = validServers.groupBy { it.exitCountry }
-                    .map { (countryCode, sList) ->
-                        val countryName = Locale("", countryCode).displayCountry.ifBlank { countryCode }
-                        PingCountryItem(
-                            countryCode = countryCode,
-                            countryName = countryName,
-                            serverCount = sList.size
-                        )
-                    }
-                    .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.countryName })
-
-                val selectedCodes = _state.value.selectedCountryCodes
-                val filtered = if (selectedCodes.isEmpty()) {
-                    validServers
-                } else {
-                    validServers.filter { selectedCodes.contains(it.exitCountry) }
-                }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayName })
-
+                val current = _state.value
+                val (countries, filtered) = buildCountriesAndFiltered(
+                    allServers = servers,
+                    selectedCodes = current.selectedCountryCodes,
+                    excludeSecureCore = current.excludeSecureCore,
+                    excludeTor = current.excludeTor,
+                    excludedCities = current.excludedCities
+                )
                 _state.update {
                     it.copy(
                         availableCountries = countries,
@@ -188,28 +183,129 @@ class PingTestManager @Inject constructor(
         setCountrySelection(current)
     }
 
+    fun toggleExcludeSecureCore() {
+        val next = !_state.value.excludeSecureCore
+        prefs.edit().putBoolean(KEY_EXCLUDE_SECURE_CORE, next).apply()
+        reapplyFilters(
+            selectedCodes = _state.value.selectedCountryCodes,
+            excludeSecureCore = next,
+            excludeTor = _state.value.excludeTor,
+            excludedCities = _state.value.excludedCities
+        )
+    }
+
+    fun toggleExcludeTor() {
+        val next = !_state.value.excludeTor
+        prefs.edit().putBoolean(KEY_EXCLUDE_TOR, next).apply()
+        reapplyFilters(
+            selectedCodes = _state.value.selectedCountryCodes,
+            excludeSecureCore = _state.value.excludeSecureCore,
+            excludeTor = next,
+            excludedCities = _state.value.excludedCities
+        )
+    }
+
+    fun toggleCitySelection(countryCode: String, cityName: String) {
+        val key = "$countryCode|$cityName"
+        val current = _state.value.excludedCities.toMutableSet()
+        if (!current.add(key)) {
+            current.remove(key)
+        }
+        prefs.edit().putStringSet(KEY_EXCLUDED_CITIES, current).apply()
+        reapplyFilters(
+            selectedCodes = _state.value.selectedCountryCodes,
+            excludeSecureCore = _state.value.excludeSecureCore,
+            excludeTor = _state.value.excludeTor,
+            excludedCities = current
+        )
+    }
+
     fun selectAllCountries() {
-        setCountrySelection(emptySet())
+        prefs.edit().putStringSet(KEY_EXCLUDED_CITIES, emptySet()).apply()
+        reapplyFilters(
+            selectedCodes = emptySet(),
+            excludeSecureCore = _state.value.excludeSecureCore,
+            excludeTor = _state.value.excludeTor,
+            excludedCities = emptySet()
+        )
     }
 
     fun setCountrySelection(selectedCodes: Set<String>) {
+        reapplyFilters(
+            selectedCodes = selectedCodes,
+            excludeSecureCore = _state.value.excludeSecureCore,
+            excludeTor = _state.value.excludeTor,
+            excludedCities = _state.value.excludedCities
+        )
+    }
+
+    private fun reapplyFilters(
+        selectedCodes: Set<String>,
+        excludeSecureCore: Boolean,
+        excludeTor: Boolean,
+        excludedCities: Set<String>
+    ) {
         scope.launch {
             val allAvailable = serverManager.allServersFlow.first()
-                .filter { it.online || it.isVisible }
-            val filtered = if (selectedCodes.isEmpty()) {
-                allAvailable
-            } else {
-                allAvailable.filter { selectedCodes.contains(it.exitCountry) }
-            }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayName })
-
+            val (countries, filtered) = buildCountriesAndFiltered(
+                allServers = allAvailable,
+                selectedCodes = selectedCodes,
+                excludeSecureCore = excludeSecureCore,
+                excludeTor = excludeTor,
+                excludedCities = excludedCities
+            )
             _state.update {
                 it.copy(
+                    availableCountries = countries,
                     selectedCountryCodes = selectedCodes,
+                    excludeSecureCore = excludeSecureCore,
+                    excludeTor = excludeTor,
+                    excludedCities = excludedCities,
                     totalCount = filtered.size,
                     allServers = filtered.map { s -> ServerTestItem(s) }
                 )
             }
         }
+    }
+
+    private fun buildCountriesAndFiltered(
+        allServers: List<Server>,
+        selectedCodes: Set<String>,
+        excludeSecureCore: Boolean,
+        excludeTor: Boolean,
+        excludedCities: Set<String>
+    ): Pair<List<PingCountryItem>, List<Server>> {
+        val validServers = allServers.filter { s ->
+            (s.online || s.isVisible) &&
+                (!excludeSecureCore || !s.isSecureCoreServer) &&
+                (!excludeTor || !s.isTor)
+        }
+
+        val countries = validServers.groupBy { it.exitCountry }
+            .map { (countryCode, sList) ->
+                val countryName = Locale("", countryCode).displayCountry.ifBlank { countryCode }
+                val cities = sList.groupBy { it.city?.takeIf { c -> c.isNotBlank() } ?: "Other" }
+                    .map { (cityName, cityServers) ->
+                        PingCityItem(cityName = cityName, serverCount = cityServers.size)
+                    }
+                    .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.cityName })
+                PingCountryItem(
+                    countryCode = countryCode,
+                    countryName = countryName,
+                    serverCount = sList.size,
+                    cities = cities
+                )
+            }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.countryName })
+
+        val filtered = validServers.filter { s ->
+            val countryOk = selectedCodes.isEmpty() || selectedCodes.contains(s.exitCountry)
+            val cityName = s.city?.takeIf { c -> c.isNotBlank() } ?: "Other"
+            val cityOk = !excludedCities.contains("${s.exitCountry}|$cityName")
+            countryOk && cityOk
+        }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayName })
+
+        return countries to filtered
     }
 
     fun pauseTest() {
