@@ -189,6 +189,22 @@ object TimeZoneLocationManager {
         }
     }
 
+    fun openDateSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_DATE_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                context.startActivity(Intent(Settings.ACTION_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     fun refreshPrerequisites(context: Context) {
         val devEnabled = isDeveloperOptionsEnabled(context)
         val mockAllowed = devEnabled && isMockLocationAllowed(context)

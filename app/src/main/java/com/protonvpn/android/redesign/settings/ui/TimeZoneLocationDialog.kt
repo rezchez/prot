@@ -177,11 +177,95 @@ fun TimeZoneLocationDialog(
                     }
                 }
 
-                Text(
-                    text = "نکته: اندروید اجازه تغییر مستقیم تایم‌زون سیستم را به اپلیکیشن‌های عادی نمی‌دهد؛ Mock GPS روی دستگاه اعمال می‌شود و تایم‌زون پیشنهادی سرور نمایش داده می‌شود.",
-                    style = ProtonTheme.typography.captionWeak,
-                    color = ProtonTheme.colors.textHint
-                )
+                val targetTz = state.targetTimeZoneId ?: "Europe/Berlin"
+                val rootCommand = "su -c \"settings put global auto_time_zone 0 && setprop persist.sys.timezone $targetTz\""
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(ProtonTheme.colors.backgroundSecondary)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "آموزش تغییر تایم‌زون سیستم",
+                        style = ProtonTheme.typography.captionMedium,
+                        color = ProtonTheme.colors.textNorm,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "اندروید به برنامه‌های عادی اجازه تغییر مستقیم تایم‌زون کل سیستم را نمی‌دهد. با فعال کردن Mock GPS موقعیت مکانی تنظیم می‌شود و برای هماهنگ‌سازی تایم‌زون یکی از ۳ روش زیر را انجام دهید:",
+                        style = ProtonTheme.typography.captionWeak,
+                        color = ProtonTheme.colors.textWeak
+                    )
+
+                    HorizontalDivider(color = ProtonTheme.colors.separatorNorm)
+
+                    Text(
+                        text = "۱. روش دستی (ساده — بدون نیاز به روت)",
+                        style = ProtonTheme.typography.captionWeak,
+                        color = ProtonTheme.colors.textNorm,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "وارد تنظیمات تاریخ و ساعت شوید، گزینه Automatic time zone را خاموش کنید و تایم‌زون را روی $targetTz قرار دهید.",
+                        style = ProtonTheme.typography.captionWeak,
+                        color = ProtonTheme.colors.textWeak
+                    )
+                    Button(
+                        onClick = { TimeZoneLocationManager.openDateSettings(context) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ProtonTheme.colors.brandNorm
+                        )
+                    ) {
+                        Text(
+                            text = "باز کردن تنظیمات تاریخ و ساعت",
+                            style = ProtonTheme.typography.captionMedium
+                        )
+                    }
+
+                    HorizontalDivider(color = ProtonTheme.colors.separatorNorm)
+
+                    Text(
+                        text = "۲. روش Shizuku (بدون نیاز به روت)",
+                        style = ProtonTheme.typography.captionWeak,
+                        color = ProtonTheme.colors.textNorm,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "• برنامه Shizuku را نصب و از طریق Wireless Debugging (در Developer Options) فعال کنید.\n• سپس در ابزارهای متصل به Shizuku (مثل Termux با rish) دستور زیر را برای تغییر تایم‌زون اجرا کنید:\nsettings put global auto_time_zone 0 && service call alarm 3 s16 $targetTz",
+                        style = ProtonTheme.typography.captionWeak,
+                        color = ProtonTheme.colors.textWeak
+                    )
+
+                    HorizontalDivider(color = ProtonTheme.colors.separatorNorm)
+
+                    Text(
+                        text = "۳. روش Root (سریع با یک دستور)",
+                        style = ProtonTheme.typography.captionWeak,
+                        color = ProtonTheme.colors.textNorm,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = rootCommand,
+                        style = ProtonTheme.typography.captionWeak,
+                        color = ProtonTheme.colors.textNorm
+                    )
+                    TextButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("TimeZone Command", rootCommand))
+                            android.widget.Toast.makeText(context, "دستور کپی شد", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    ) {
+                        Text(
+                            text = "کپی دستور Root",
+                            style = ProtonTheme.typography.captionMedium
+                        )
+                    }
+                }
             }
         },
         confirmButton = {

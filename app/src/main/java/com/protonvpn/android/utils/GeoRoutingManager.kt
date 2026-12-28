@@ -45,13 +45,16 @@ object GeoRoutingManager {
     private const val KEY_GEOIP_ENABLED = "geoip_enabled"
     private const val KEY_GEOSITE_ENABLED = "geosite_enabled"
     private const val KEY_DOWNLOADED_CIDRS = "downloaded_cidrs"
+    private const val KEY_DOWNLOADED_DOMAINS = "downloaded_domains"
     private const val KEY_CUSTOM_CIDRS = "custom_cidrs"
     private const val KEY_CUSTOM_DOMAINS = "custom_domains"
     private const val KEY_CACHED_SITE_IPS = "cached_geosite_ips"
     private const val KEY_LAST_UPDATED_MS = "last_updated_ms"
 
     private const val IR_GEOIP_URL =
-        "https://raw.githubusercontent.com/herrbischoff/country-ip-blocks/master/ipv4/ir.cidr"
+        "https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/release/text/ir.txt"
+    private const val IR_GEOSITE_URL =
+        "https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/release/category-ir.txt"
 
     val BUILT_IN_IR_DOMAINS: Set<String> = setOf(
         "digikala.com",
@@ -150,6 +153,7 @@ object GeoRoutingManager {
             val geoIpEnabled = p.getBoolean(KEY_GEOIP_ENABLED, false)
             val geoSiteEnabled = p.getBoolean(KEY_GEOSITE_ENABLED, false)
             val downloadedCidrs = p.getString(KEY_DOWNLOADED_CIDRS, "").orEmpty()
+            val downloadedDomains = p.getString(KEY_DOWNLOADED_DOMAINS, "").orEmpty()
             val customCidrs = p.getString(KEY_CUSTOM_CIDRS, "").orEmpty()
             val customDomains = p.getString(KEY_CUSTOM_DOMAINS, "").orEmpty()
             val cachedIpsRaw = p.getString(KEY_CACHED_SITE_IPS, "").orEmpty()
@@ -158,7 +162,7 @@ object GeoRoutingManager {
             val allCidrs = buildCidrList(downloadedCidrs, customCidrs)
             cachedGeoIpRanges = parseIpList(allCidrs)
 
-            cachedAllDomains = buildDomainSet(customDomains)
+            cachedAllDomains = buildDomainSet(downloadedDomains, customDomains)
             cachedGeoSiteIps = parseIpList(splitEntries(cachedIpsRaw))
 
             _state.value = GeoRoutingState(
@@ -186,9 +190,15 @@ object GeoRoutingManager {
         val clean = IranBypassUtils.cleanHost(host)
         if (clean.isBlank()) return false
         if (IranBypassUtils.isIrDomain(clean)) return true
-        return cachedAllDomains.any { domain ->
-            clean == domain || clean.endsWith(".$domain")
+        val domains = cachedAllDomains
+        var candidate = clean
+        while (candidate.isNotEmpty()) {
+            if (domains.contains(candidate)) return true
+            val dotIdx = candidate.indexOf('.')
+            if (dotIdx == -1) break
+            candidate = candidate.substring(dotIdx + 1)
         }
+        return false
     }
 
     fun setGeoIpEnabled(context: Context, enabled: Boolean) {
@@ -220,8 +230,10 @@ object GeoRoutingManager {
 
     fun setCustomDomains(context: Context, raw: String) {
         initialize(context)
-        prefs(context).edit().putString(KEY_CUSTOM_DOMAINS, raw).apply()
-        cachedAllDomains = buildDomainSet(raw)
+        val p = prefs(context)
+        p.edit().putString(KEY_CUSTOM_DOMAINS, raw).apply()
+        val downloaded = p.getString(KEY_DOWNLOADED_DOMAINS, "").orEmpty()
+        cachedAllDomains = buildDomainSet(downloaded, raw)
         _state.update {
             it.copy(
                 customDomains = raw,
@@ -307,11 +319,59 @@ object GeoRoutingManager {
 
     suspend fun resolveAndCacheGeoSiteDomains(context: Context): Int {
         initialize(context)
-        _state.update { it.copy(isUpdatingGeoSite = true, geoSiteStatusMessage = "در حال Resolve دامنه‌های GeoSite...") }
+        _state.update {
+            it.copy(
+                isUpdatingGeoSite = true,
+                geoSiteStatusMessage = "در حال دریافت لیست GeoSite از Iran-v2ray-rules و Resolve دامنه‌ها..."
+            )
+        }
         return withContext(Dispatchers.IO) {
-            val domains = cachedAllDomains.toList()
+            val p = prefs(context)
+            var downloadedRaw = p.getString(KEY_DOWNLOADED_DOMAINS, "").orEmpty()
+            var downloadedOk = false
+
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (URL(IR_GEOSITE_URL).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10_000
+                    readTimeout = 20_000
+                    requestMethod = "GET"
+                }
+                if (conn.responseCode in 200..299) {
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    val parsedDomains = body.lineSequence()
+                        .map { it.trim().lowercase(Locale.ROOT) }
+                        .filter { it.isNotEmpty() && !it.startsWith("#") }
+                        .filter { !it.startsWith("regexp:") && !it.startsWith("keyword:") }
+                        .map { line ->
+                            line.removePrefix("domain:")
+                                .removePrefix("full:")
+                                .substringBefore(" ")
+                                .substringBefore("@")
+                                .trim()
+                        }
+                        .filter { it.contains(".") && !it.contains(":") }
+                        .distinct()
+                        .toList()
+                    if (parsedDomains.size >= 100) {
+                        downloadedRaw = parsedDomains.joinToString("\n")
+                        p.edit().putString(KEY_DOWNLOADED_DOMAINS, downloadedRaw).apply()
+                        downloadedOk = true
+                    }
+                }
+            } catch (_: Exception) {
+                // Keep existing downloaded list / built-in fallback
+            } finally {
+                conn?.disconnect()
+            }
+
+            val customRaw = p.getString(KEY_CUSTOM_DOMAINS, "").orEmpty()
+            cachedAllDomains = buildDomainSet(downloadedRaw, customRaw)
+
+            // Resolve built-in priority Iranian services + user custom domains for instant VPN tunnel exclusion
+            val priorityDomains = buildDomainSet("", customRaw).toList()
             val resolvedSet = linkedSetOf<String>()
-            val chunks = domains.chunked(12)
+            val chunks = priorityDomains.chunked(12)
             for (chunk in chunks) {
                 val results = coroutineScope {
                     chunk.map { domain ->
@@ -331,18 +391,20 @@ object GeoRoutingManager {
 
             val now = System.currentTimeMillis()
             val joined = resolvedSet.joinToString("\n")
-            prefs(context).edit()
+            p.edit()
                 .putString(KEY_CACHED_SITE_IPS, joined)
                 .putLong(KEY_LAST_UPDATED_MS, now)
                 .apply()
 
             cachedGeoSiteIps = parseIpList(resolvedSet.toList())
+            val sourceNote = if (downloadedOk) "Iran-v2ray-rules" else "لیست داخلی/قبلی"
             _state.update {
                 it.copy(
                     isUpdatingGeoSite = false,
+                    geoSiteDomainCount = cachedAllDomains.size,
                     geoSiteResolvedIpCount = cachedGeoSiteIps.size,
                     lastUpdatedMs = now,
-                    geoSiteStatusMessage = "GeoSite به‌روز شد (${cachedGeoSiteIps.size} IP از ${domains.size} دامنه)"
+                    geoSiteStatusMessage = "GeoSite به‌روز شد ($sourceNote): ${cachedAllDomains.size} دامنه • ${cachedGeoSiteIps.size} IP کش‌شده"
                 )
             }
             cachedGeoSiteIps.size
@@ -357,9 +419,15 @@ object GeoRoutingManager {
         return result.toList()
     }
 
-    private fun buildDomainSet(customRaw: String): Set<String> {
+    private fun buildDomainSet(downloadedRaw: String, customRaw: String): Set<String> {
         val result = linkedSetOf<String>()
         result.addAll(BUILT_IN_IR_DOMAINS)
+        if (downloadedRaw.isNotEmpty()) {
+            downloadedRaw.lineSequence()
+                .map { it.trim().lowercase(Locale.ROOT) }
+                .filter { it.isNotEmpty() }
+                .forEach { result.add(it) }
+        }
         splitEntries(customRaw).forEach { raw ->
             val cleaned = IranBypassUtils.cleanHost(raw)
             if (cleaned.isNotBlank()) result.add(cleaned)

@@ -252,7 +252,7 @@ fun GeoSiteConfigDialog(
                 }
 
                 Text(
-                    text = "شامل تمام دامنه‌های ‎.ir و سرویس‌های محبوب ایرانی (دیجی‌کالا، اسنپ، آپارات، فیلیمو، دیوار، بانک‌ها و صرافی‌ها). برای اعمال در تونل VPN روی دکمه زیر بزنید تا IP دامنه‌ها کش شوند.",
+                    text = "مبتنی بر لیست رسمی Chocolate4U/Iran-v2ray-rules (بیش از ۴۱٬۰۰۰ دامنه ایرانی + تمام ‎.ir و دامنه‌های دلخواه). با زدن دکمه زیر لیست به‌روز شده و IP سرویس‌های اصلی برای عبور مستقیم در تونل VPN کش می‌شود.",
                     style = ProtonTheme.typography.captionWeak,
                     color = ProtonTheme.colors.textHint
                 )
