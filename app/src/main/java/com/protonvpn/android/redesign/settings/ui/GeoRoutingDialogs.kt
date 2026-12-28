@@ -66,6 +66,10 @@ fun GeoIpConfigDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = ProtonTheme.colors.backgroundNorm,
+        titleContentColor = ProtonTheme.colors.textNorm,
+        textContentColor = ProtonTheme.colors.textNorm,
+        tonalElevation = 0.dp,
         title = {
             Text(
                 text = "GeoIP ایران",
@@ -164,6 +168,17 @@ fun GeoIpConfigDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(110.dp),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = ProtonTheme.colors.textNorm,
+                        unfocusedTextColor = ProtonTheme.colors.textNorm,
+                        focusedBorderColor = ProtonTheme.colors.brandNorm,
+                        unfocusedBorderColor = ProtonTheme.colors.separatorNorm,
+                        focusedLabelColor = ProtonTheme.colors.brandNorm,
+                        unfocusedLabelColor = ProtonTheme.colors.textWeak,
+                        focusedPlaceholderColor = ProtonTheme.colors.textHint,
+                        unfocusedPlaceholderColor = ProtonTheme.colors.textHint,
+                        cursorColor = ProtonTheme.colors.brandNorm
+                    ),
                     label = { Text("رنج‌های CIDR دلخواه (هر خط یکی)") },
                     placeholder = {
                         Text(
@@ -208,6 +223,10 @@ fun GeoSiteConfigDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = ProtonTheme.colors.backgroundNorm,
+        titleContentColor = ProtonTheme.colors.textNorm,
+        textContentColor = ProtonTheme.colors.textNorm,
+        tonalElevation = 0.dp,
         title = {
             Text(
                 text = "GeoSite ایران",
@@ -307,6 +326,17 @@ fun GeoSiteConfigDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(110.dp),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = ProtonTheme.colors.textNorm,
+                        unfocusedTextColor = ProtonTheme.colors.textNorm,
+                        focusedBorderColor = ProtonTheme.colors.brandNorm,
+                        unfocusedBorderColor = ProtonTheme.colors.separatorNorm,
+                        focusedLabelColor = ProtonTheme.colors.brandNorm,
+                        unfocusedLabelColor = ProtonTheme.colors.textWeak,
+                        focusedPlaceholderColor = ProtonTheme.colors.textHint,
+                        unfocusedPlaceholderColor = ProtonTheme.colors.textHint,
+                        cursorColor = ProtonTheme.colors.brandNorm
+                    ),
                     label = { Text("دامنه‌های دلخواه (هر خط یکی)") },
                     placeholder = {
                         Text(

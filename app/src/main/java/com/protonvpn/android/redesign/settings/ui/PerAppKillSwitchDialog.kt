@@ -104,6 +104,10 @@ fun PerAppKillSwitchDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = ProtonTheme.colors.backgroundNorm,
+        titleContentColor = ProtonTheme.colors.textNorm,
+        textContentColor = ProtonTheme.colors.textNorm,
+        tonalElevation = 0.dp,
         title = {
             Text(
                 text = "کیل‌سوییچ به ازای هر برنامه",
@@ -217,6 +221,15 @@ fun PerAppKillSwitchDialog(
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = ProtonTheme.colors.textNorm,
+                        unfocusedTextColor = ProtonTheme.colors.textNorm,
+                        focusedBorderColor = ProtonTheme.colors.brandNorm,
+                        unfocusedBorderColor = ProtonTheme.colors.separatorNorm,
+                        focusedPlaceholderColor = ProtonTheme.colors.textHint,
+                        unfocusedPlaceholderColor = ProtonTheme.colors.textHint,
+                        cursorColor = ProtonTheme.colors.brandNorm
+                    ),
                     placeholder = {
                         Text(
                             text = "جستجوی نام برنامه یا پکیج...",
@@ -267,9 +280,9 @@ fun PerAppKillSwitchDialog(
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(
                                         if (isSelected) {
-                                            ProtonTheme.colors.brandNorm.copy(alpha = 0.08f)
+                                            ProtonTheme.colors.brandNorm.copy(alpha = 0.14f)
                                         } else {
-                                            ProtonTheme.colors.backgroundNorm
+                                            androidx.compose.ui.graphics.Color.Transparent
                                         }
                                     )
                                     .clickable {

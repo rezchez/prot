@@ -75,6 +75,10 @@ fun TimeZoneLocationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = ProtonTheme.colors.backgroundNorm,
+        titleContentColor = ProtonTheme.colors.textNorm,
+        textContentColor = ProtonTheme.colors.textNorm,
+        tonalElevation = 0.dp,
         title = {
             Text(
                 text = "تایم‌زون و موقعیت مکانی",

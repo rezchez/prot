@@ -269,8 +269,11 @@ object GeoRoutingManager {
 
                 val validCidrs = body.lineSequence()
                     .map { it.trim() }
-                    .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("/") }
-                    .filter { parseSingleIp(it) != null }
+                    .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("/") && !it.contains(":") }
+                    .filter {
+                        val addr = parseSingleIp(it)
+                        addr != null && addr.isIPv4 && !addr.isLoopback && !addr.isZero
+                    }
                     .distinct()
                     .toList()
 

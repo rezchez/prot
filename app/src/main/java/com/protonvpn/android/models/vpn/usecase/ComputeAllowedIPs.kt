@@ -93,15 +93,24 @@ class ComputeAllowedIPs @Inject constructor(
                 excludedIps += splitTunneling.excludedIps.map { it.toIPAddress() }
 
             if (splitTunneling.isEnabled && (splitTunneling.bypassIr || com.protonvpn.android.utils.GeoRoutingManager.isGeoIpEnabled())) {
-                excludedIps += com.protonvpn.android.utils.GeoRoutingManager.getActiveGeoIpRanges()
+                val geoRanges = com.protonvpn.android.utils.GeoRoutingManager.getActiveGeoIpRanges()
+                    .filter { it.isIPv4 && !it.isLoopback && !it.isZero && !it.isMulticast }
+                excludedIps += if (geoRanges.size > 250) {
+                    com.protonvpn.android.utils.IranBypassUtils.IRAN_IPV4_RANGES
+                } else {
+                    geoRanges
+                }
             }
 
             if (splitTunneling.isEnabled && com.protonvpn.android.utils.GeoRoutingManager.isGeoSiteEnabled()) {
                 excludedIps += com.protonvpn.android.utils.GeoRoutingManager.getCachedGeoSiteIps()
+                    .filter { it.isIPv4 && !it.isLoopback && !it.isZero && !it.isMulticast }
+                    .take(200)
             }
 
             if (splitTunneling.isEnabled && !splitTunneling.customBypassUrl.isNullOrBlank()) {
                 excludedIps += com.protonvpn.android.utils.IranBypassUtils.resolveHostToIps(splitTunneling.customBypassUrl)
+                    .filter { !it.isLoopback && !it.isZero && !it.isMulticast }
             }
 
             if (userSettings.lanConnections) {
@@ -113,9 +122,11 @@ class ComputeAllowedIPs @Inject constructor(
                 }
             }
 
-            val allowedIPsV4 = excludeFrom(FULL_RANGE_IP_V4, excludedIps)
+            val excludedIpsV4 = excludedIps.filter { it.isIPv4 }
+            val excludedIpsV6 = excludedIps.filter { it.isIPv6 }
+            val allowedIPsV4 = excludeFrom(FULL_RANGE_IP_V4, excludedIpsV4)
             val allowedIPsV6 =
-                if (ipV6Enabled) excludeFrom(FULL_RANGE_IP_V6, excludedIps)
+                if (ipV6Enabled) excludeFrom(FULL_RANGE_IP_V6, excludedIpsV6)
                 else fullIPv6
             allowedIPsV4 + allowedIPsV6
         }
@@ -137,7 +148,7 @@ class ComputeAllowedIPs @Inject constructor(
         excludedIps: List<IPAddress>,
     ): List<IPAddressSeqRange> {
         var ranges = removeIPsFromRanges(listOf(range), excludedIps)
-        var allowedIPs = ranges.flatMap { it.spanWithPrefixBlocks().toList() }
+        val allowedIPs = ranges.flatMap { it.spanWithPrefixBlocks().toList() }
 
         // Allowed IPs cannot include loopback IPs, otherwise VpnService.Builder.addRoute()
         // is going to throw an exception. To circumvent this, exclude any existing loopback IPs.
@@ -182,13 +193,31 @@ fun removeIPsFromRanges(
     ranges: List<IPAddressSeqRange>,
     ips: List<IPAddress>
 ): List<IPAddressSeqRange> {
-    val toRemove = ips.map { it.toPrefixBlock().toSequentialRange() }
-    return toRemove.fold(ranges) { currentRanges, ip ->
-        currentRanges.flatMap { range ->
-            if (range.overlaps(ip))
-                range.subtract(ip).toList()
-            else
-                listOf(range)
+    if (ips.isEmpty() || ranges.isEmpty()) return ranges
+    val result = mutableListOf<IPAddressSeqRange>()
+    for (range in ranges) {
+        val matchingIps = ips.filter { it.isIPv4 == range.isIPv4 }
+        if (matchingIps.isEmpty()) {
+            result.add(range)
+            continue
         }
+        val toRemoveMerged = IPAddressSeqRange.join(
+            *matchingIps.map { it.toPrefixBlock().toSequentialRange() }.toTypedArray()
+        )
+        var current = listOf(range)
+        for (removeRange in toRemoveMerged) {
+            val next = ArrayList<IPAddressSeqRange>(current.size + 1)
+            for (cur in current) {
+                if (cur.overlaps(removeRange)) {
+                    next.addAll(cur.subtract(removeRange))
+                } else {
+                    next.add(cur)
+                }
+            }
+            current = next
+            if (current.isEmpty()) break
+        }
+        result.addAll(current)
     }
+    return result
 }
