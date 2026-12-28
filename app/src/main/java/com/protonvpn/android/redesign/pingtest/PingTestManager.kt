@@ -89,6 +89,7 @@ class PingTestManager @Inject constructor(
         scope.launch {
             serverManager.allServersFlow.collect { servers ->
                 val current = _state.value
+                if (current.isTesting) return@collect
                 val (countries, filtered) = buildCountriesAndFiltered(
                     allServers = servers,
                     selectedCodes = current.selectedCountryCodes,
@@ -246,6 +247,7 @@ class PingTestManager @Inject constructor(
         excludedCities: Set<String>
     ) {
         scope.launch {
+            if (_state.value.isTesting) return@launch
             val allAvailable = serverManager.allServersFlow.first()
             val (countries, filtered) = buildCountriesAndFiltered(
                 allServers = allAvailable,
@@ -377,14 +379,14 @@ class PingTestManager @Inject constructor(
     }
 
     private suspend fun runSequentialTest() {
-        val selectedCodes = _state.value.selectedCountryCodes
-        val allServers = serverManager.allServersFlow.first()
-            .filter { it.online || it.isVisible }
-            .let { list ->
-                if (selectedCodes.isEmpty()) list
-                else list.filter { selectedCodes.contains(it.exitCountry) }
-            }
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayName })
+        val current = _state.value
+        val (_, allServers) = buildCountriesAndFiltered(
+            allServers = serverManager.allServersFlow.first(),
+            selectedCodes = current.selectedCountryCodes,
+            excludeSecureCore = current.excludeSecureCore,
+            excludeTor = current.excludeTor,
+            excludedCities = current.excludedCities
+        )
 
         if (allServers.isEmpty()) {
             _state.update { it.copy(isTesting = false, isPaused = false) }
