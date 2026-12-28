@@ -193,7 +193,7 @@ fun VpnStatusTop(
     ) {
         val contentModifier = Modifier
             .align(Alignment.Center)
-            .padding(8.dp)
+            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)
         when (state) {
             is VpnStatusViewState.Connected ->
                 VpnConnectedViewTop(state.isSecureCoreServer, transitionValue, contentModifier)

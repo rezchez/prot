@@ -487,7 +487,7 @@ fun HomeView(
             modifier = Modifier
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 3.dp, bottom = 6.dp)
                 .constrainAs(trafficBanner) {
                     top.linkTo(vpnStatusBottom.bottom)
                     centerHorizontallyTo(parent)
@@ -566,7 +566,7 @@ fun HomeView(
             onRecentRemove = recentsComponent.onRecentRemove
         )
 
-        val vpnStatusTopMinHeight = 48.dp
+        val vpnStatusTopMinHeight = 36.dp
         val fullCoverThresholdPx = LocalDensity.current.run {
             (ListBgGradientOffsetBasic - vpnStatusTopMinHeight).toPx()
         }
