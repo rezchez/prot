@@ -303,6 +303,11 @@ object TimeZoneLocationManager {
         CountryGeoInfo("TV", "Pacific/Funafuti", -8.5211, 179.1962),
         CountryGeoInfo("VU", "Pacific/Efate", -17.7333, 168.3273),
         CountryGeoInfo("WF", "Pacific/Wallis", -13.2825, -176.1736),
+        CountryGeoInfo("TK", "Pacific/Fakaofo", -9.2002, -171.8484),
+        CountryGeoInfo("UM", "Pacific/Wake", 19.2823, 166.6470),
+        CountryGeoInfo("SJ", "Arctic/Longyearbyen", 78.2232, 15.6267),
+        CountryGeoInfo("BV", "Atlantic/St_Helena", -54.4208, 3.3464),
+        CountryGeoInfo("AQ", "Antarctica/McMurdo", -77.8419, 166.6863),
     ).associateBy { it.countryCode }
 
     @Volatile
@@ -545,6 +550,9 @@ object TimeZoneLocationManager {
         for ((code, info) in countryMap) {
             val mapName = CountryTools.codeToMapCountryName[code] ?: continue
             val bounds = CountryTools.tvMapNameToBounds[mapName] ?: continue
+            // Skip oversized/multi-region bounding boxes (e.g. Russia, Kiribati, US)
+            // whose geometric center can be far from the actual country/timezone.
+            if (bounds.width() > 250f || bounds.height() > 250f) continue
             var dx = kotlin.math.abs(targetX - bounds.centerX().toDouble())
             if (dx > mapWidth / 2.0) dx = mapWidth - dx
             val dy = targetY - bounds.centerY().toDouble()
