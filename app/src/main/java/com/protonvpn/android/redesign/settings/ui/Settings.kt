@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -536,28 +537,56 @@ private fun ColumnScope.FeatureCategory(
         val context = LocalContext.current
         val tzState by TimeZoneLocationManager.state.collectAsStateWithLifecycle()
         val perAppKsState by PerAppKillSwitchManager.state.collectAsStateWithLifecycle()
+        var showTzDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        var showPerAppKsDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            TimeZoneLocationManager.initialize(context)
+            TimeZoneLocationManager.refreshPrerequisites(context)
+            PerAppKillSwitchManager.initialize(context)
+        }
+
+        val tzStatusText = when {
+            !tzState.isDeveloperOptionsEnabled -> "نیازمند Developer Options"
+            !tzState.isMockLocationAllowed -> "نیازمند انتخاب Mock Location App"
+            tzState.isEnabled && !tzState.statusMessage.isNullOrBlank() -> tzState.statusMessage!!
+            tzState.isEnabled -> "فعال"
+            else -> "غیرفعال"
+        }
+
         SettingRowWithIcon(
             icon = R.drawable.ic_vpn_status_information,
             title = stringResource(id = R.string.settings_timezone_location_title),
-            settingValue = SettingValue.SettingStringRes(
-                if (tzState.isEnabled) R.string.netshield_state_on else R.string.netshield_state_off
-            ),
+            settingValue = SettingValue.SettingText(tzStatusText),
             onClick = {
-                TimeZoneLocationManager.initialize(context)
-                TimeZoneLocationManager.setEnabled(context, !tzState.isEnabled)
+                TimeZoneLocationManager.refreshPrerequisites(context)
+                showTzDialog = true
             }
         )
+
+        val perAppKsStatusText = when {
+            !perAppKsState.isEnabled -> "غیرفعال"
+            perAppKsState.protectedPackages.isEmpty() -> "فعال • برنامه‌ای انتخاب نشده"
+            perAppKsState.isBlockingActive -> "مسدودسازی فعال (${perAppKsState.protectedPackages.size} برنامه)"
+            else -> "فعال (${perAppKsState.protectedPackages.size} برنامه)"
+        }
+
         SettingRowWithIcon(
             icon = R.drawable.ic_kill_switch,
             title = stringResource(id = R.string.settings_per_app_kill_switch_title),
-            settingValue = SettingValue.SettingStringRes(
-                if (perAppKsState.isEnabled) R.string.netshield_state_on else R.string.netshield_state_off
-            ),
+            settingValue = SettingValue.SettingText(perAppKsStatusText),
             onClick = {
                 PerAppKillSwitchManager.initialize(context)
-                PerAppKillSwitchManager.setEnabled(context, !perAppKsState.isEnabled)
+                showPerAppKsDialog = true
             }
         )
+
+        if (showTzDialog) {
+            TimeZoneLocationDialog(onDismiss = { showTzDialog = false })
+        }
+        if (showPerAppKsDialog) {
+            PerAppKillSwitchDialog(onDismiss = { showPerAppKsDialog = false })
+        }
     }
 }
 

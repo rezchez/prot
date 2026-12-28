@@ -6,11 +6,15 @@
 
 package com.protonvpn.android.timezonelocation
 
+import android.app.AppOpsManager
 import android.content.Context
+import android.content.Intent
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
+import android.os.Process
 import android.os.SystemClock
+import android.provider.Settings
 import com.protonvpn.android.logging.LogCategory
 import com.protonvpn.android.logging.ProtonLogger
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +32,8 @@ data class CountryGeoInfo(
 
 data class TimeZoneLocationState(
     val isEnabled: Boolean = false,
+    val isDeveloperOptionsEnabled: Boolean = false,
+    val isMockLocationAllowed: Boolean = false,
     val activeCountryCode: String? = null,
     val targetTimeZoneId: String? = null,
     val mockLocationApplied: Boolean = false,
@@ -115,36 +121,182 @@ object TimeZoneLocationManager {
     @Volatile
     private var initialized = false
 
-    fun initialize(context: Context) {
-        if (initialized) return
-        initialized = true
+    fun isDeveloperOptionsEnabled(context: Context): Boolean {
+        return try {
+            Settings.Global.getInt(
+                context.contentResolver,
+                Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
+                0
+            ) == 1
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    fun isMockLocationAllowed(context: Context): Boolean {
+        return try {
+            val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
+                ?: return false
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                appOps.unsafeCheckOpNoThrow(
+                    AppOpsManager.OPSTR_MOCK_LOCATION,
+                    Process.myUid(),
+                    context.packageName
+                )
+            } else {
+                appOps.checkOpNoThrow(
+                    AppOpsManager.OPSTR_MOCK_LOCATION,
+                    Process.myUid(),
+                    context.packageName
+                )
+            }
+            mode == AppOpsManager.MODE_ALLOWED
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun openDeveloperOptions(context: Context) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                context.startActivity(Intent(Settings.ACTION_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun openDeviceInfoSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                context.startActivity(Intent(Settings.ACTION_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun refreshPrerequisites(context: Context) {
+        val devEnabled = isDeveloperOptionsEnabled(context)
+        val mockAllowed = devEnabled && isMockLocationAllowed(context)
         val prefs = TimeZoneLocationPreferences(context)
-        _state.update {
-            it.copy(
-                isEnabled = prefs.isEnabled,
-                activeCountryCode = prefs.lastCountryCode,
-                targetTimeZoneId = prefs.lastTimeZoneId,
-                statusMessage = if (prefs.isEnabled) "Waiting for VPN server connection" else null
+        val effectiveEnabled = prefs.isEnabled && devEnabled && mockAllowed
+        if (prefs.isEnabled && !effectiveEnabled) {
+            prefs.isEnabled = false
+            clearMockLocation(context)
+        }
+        _state.update { current ->
+            current.copy(
+                isEnabled = effectiveEnabled,
+                isDeveloperOptionsEnabled = devEnabled,
+                isMockLocationAllowed = mockAllowed,
+                mockLocationApplied = if (effectiveEnabled) current.mockLocationApplied else false,
+                statusMessage = when {
+                    !devEnabled -> "Developer Options غیرفعال است. ابتدا آن را از تنظیمات گوشی فعال کنید."
+                    !mockAllowed -> "برنامه به‌عنوان Mock Location App انتخاب نشده است."
+                    effectiveEnabled && current.statusMessage != null -> current.statusMessage
+                    effectiveEnabled -> "آماده • در انتظار اتصال سرور VPN"
+                    else -> "پیش‌نیازها آماده است. می‌توانید این قابلیت را فعال کنید."
+                }
             )
         }
     }
 
-    fun setEnabled(context: Context, enabled: Boolean) {
+    fun initialize(context: Context) {
+        if (initialized) {
+            refreshPrerequisites(context)
+            return
+        }
+        initialized = true
         val prefs = TimeZoneLocationPreferences(context)
-        prefs.isEnabled = enabled
+        val devEnabled = isDeveloperOptionsEnabled(context)
+        val mockAllowed = devEnabled && isMockLocationAllowed(context)
+        val effectiveEnabled = prefs.isEnabled && devEnabled && mockAllowed
+        if (prefs.isEnabled && !effectiveEnabled) {
+            prefs.isEnabled = false
+        }
+        _state.update {
+            it.copy(
+                isEnabled = effectiveEnabled,
+                isDeveloperOptionsEnabled = devEnabled,
+                isMockLocationAllowed = mockAllowed,
+                activeCountryCode = prefs.lastCountryCode,
+                targetTimeZoneId = prefs.lastTimeZoneId,
+                statusMessage = when {
+                    !devEnabled -> "Developer Options غیرفعال است. ابتدا آن را فعال کنید."
+                    !mockAllowed -> "برنامه به‌عنوان Mock Location App انتخاب نشده است."
+                    effectiveEnabled -> "در انتظار اتصال سرور VPN"
+                    else -> "پیش‌نیازها آماده است."
+                }
+            )
+        }
+    }
+
+    fun setEnabled(context: Context, enabled: Boolean): Boolean {
+        val prefs = TimeZoneLocationPreferences(context)
+        val devEnabled = isDeveloperOptionsEnabled(context)
+        val mockAllowed = devEnabled && isMockLocationAllowed(context)
+
         if (!enabled) {
+            prefs.isEnabled = false
             clearMockLocation(context)
             _state.update {
-                TimeZoneLocationState(isEnabled = false)
-            }
-        } else {
-            _state.update {
-                it.copy(
-                    isEnabled = true,
-                    statusMessage = "Waiting for VPN server connection"
+                TimeZoneLocationState(
+                    isEnabled = false,
+                    isDeveloperOptionsEnabled = devEnabled,
+                    isMockLocationAllowed = mockAllowed,
+                    statusMessage = when {
+                        !devEnabled -> "Developer Options غیرفعال است."
+                        !mockAllowed -> "Mock Location App انتخاب نشده است."
+                        else -> "غیرفعال"
+                    }
                 )
             }
+            return true
         }
+
+        if (!devEnabled || !mockAllowed) {
+            prefs.isEnabled = false
+            clearMockLocation(context)
+            _state.update {
+                it.copy(
+                    isEnabled = false,
+                    isDeveloperOptionsEnabled = devEnabled,
+                    isMockLocationAllowed = mockAllowed,
+                    mockLocationApplied = false,
+                    statusMessage = if (!devEnabled) {
+                        "برای فعال‌سازی، ابتدا Developer Options را فعال کنید."
+                    } else {
+                        "برای فعال‌سازی، این برنامه را در بخش Select mock location app انتخاب کنید."
+                    }
+                )
+            }
+            return false
+        }
+
+        prefs.isEnabled = true
+        _state.update {
+            it.copy(
+                isEnabled = true,
+                isDeveloperOptionsEnabled = true,
+                isMockLocationAllowed = true,
+                statusMessage = "در انتظار اتصال سرور VPN"
+            )
+        }
+        return true
     }
 
     fun getGeoInfo(countryCode: String?): CountryGeoInfo? {
@@ -154,7 +306,28 @@ object TimeZoneLocationManager {
 
     fun onServerConnected(context: Context, countryCode: String?) {
         val prefs = TimeZoneLocationPreferences(context)
+        val devEnabled = isDeveloperOptionsEnabled(context)
+        val mockAllowed = devEnabled && isMockLocationAllowed(context)
         if (!prefs.isEnabled) return
+
+        if (!devEnabled || !mockAllowed) {
+            prefs.isEnabled = false
+            clearMockLocation(context)
+            _state.update {
+                it.copy(
+                    isEnabled = false,
+                    isDeveloperOptionsEnabled = devEnabled,
+                    isMockLocationAllowed = mockAllowed,
+                    mockLocationApplied = false,
+                    statusMessage = if (!devEnabled) {
+                        "Developer Options غیرفعال است؛ قابلیت متوقف شد."
+                    } else {
+                        "دسترسی Mock Location برداشته شد؛ قابلیت متوقف شد."
+                    }
+                )
+            }
+            return
+        }
 
         val info = getGeoInfo(countryCode) ?: run {
             _state.update {
@@ -163,7 +336,7 @@ object TimeZoneLocationManager {
                     targetTimeZoneId = null,
                     mockLocationApplied = false,
                     timeZoneApplied = false,
-                    statusMessage = "No timezone/location mapping for $countryCode"
+                    statusMessage = "کشور $countryCode در نقشه تایم‌زون/موقعیت وجود ندارد"
                 )
             }
             return
@@ -177,15 +350,17 @@ object TimeZoneLocationManager {
 
         _state.update {
             it.copy(
+                isDeveloperOptionsEnabled = devEnabled,
+                isMockLocationAllowed = mockAllowed,
                 activeCountryCode = info.countryCode,
                 targetTimeZoneId = info.timeZoneId,
                 mockLocationApplied = mockOk,
                 timeZoneApplied = tzOk,
                 statusMessage = buildString {
-                    append("Server: ${info.countryCode} (${info.timeZoneId})")
-                    if (mockOk) append(" • Mock GPS active")
-                    else append(" • Enable mock location in Developer Options")
-                    if (!tzOk) append(" • Manual/Shizuku timezone needed")
+                    append("سرور: ${info.countryCode} (${info.timeZoneId})")
+                    if (mockOk) append(" • GPS جعلی فعال")
+                    else append(" • خطا در اعمال Mock GPS")
+                    if (!tzOk) append(" • تغییر تایم‌زون سیستم نیازمند تنظیم دستی یا Shizuku/Root")
                 }
             )
         }
@@ -193,11 +368,15 @@ object TimeZoneLocationManager {
 
     fun onServerDisconnected(context: Context) {
         clearMockLocation(context)
+        val devEnabled = isDeveloperOptionsEnabled(context)
+        val mockAllowed = devEnabled && isMockLocationAllowed(context)
         _state.update {
             it.copy(
+                isDeveloperOptionsEnabled = devEnabled,
+                isMockLocationAllowed = mockAllowed,
                 mockLocationApplied = false,
                 timeZoneApplied = false,
-                statusMessage = if (it.isEnabled) "Disconnected" else null
+                statusMessage = if (it.isEnabled) "قطع شده • Mock GPS پاک شد" else it.statusMessage
             )
         }
     }
