@@ -73,7 +73,7 @@ fun SplitTunnelingSubSetting(
     var geoIpDialogShown by rememberSaveable { mutableStateOf(false) }
     var geoSiteDialogShown by rememberSaveable { mutableStateOf(false) }
     val geoContext = androidx.compose.ui.platform.LocalContext.current
-    val geoState by androidx.lifecycle.compose.collectAsStateWithLifecycle(com.protonvpn.android.utils.GeoRoutingManager.state)
+    val geoState by com.protonvpn.android.utils.GeoRoutingManager.state.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(Unit) {
         com.protonvpn.android.utils.GeoRoutingManager.initialize(geoContext)
     }
