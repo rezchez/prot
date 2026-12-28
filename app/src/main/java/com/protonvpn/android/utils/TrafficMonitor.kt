@@ -69,6 +69,7 @@ class TrafficMonitor @Inject constructor(
     private var lastTotalDownload = 0L
     private var lastTotalUpload = 0L
     private var lastMonotonicTimestamp = 0L
+    private var isSessionActive = false
 
     private var updateJob: Job? = null
 
@@ -115,12 +116,13 @@ class TrafficMonitor @Inject constructor(
 
     private fun resetSession() {
         lastMonotonicTimestamp = monotonicClock()
-        lastTotalDownload = TrafficStats.getTotalRxBytes()
-        lastTotalUpload = TrafficStats.getTotalTxBytes()
+        lastTotalDownload = TrafficStats.getTotalRxBytes().coerceAtLeast(0L)
+        lastTotalUpload = TrafficStats.getTotalTxBytes().coerceAtLeast(0L)
 
         sessionDownloaded = 0L
         sessionUploaded = 0L
         sessionStart = wallClock()
+        isSessionActive = true
 
         trafficStatus.value = TrafficUpdate(0, sessionStart, 0, 0, 0, 0, 0)
         trafficHistory.value = emptyList()
@@ -128,13 +130,20 @@ class TrafficMonitor @Inject constructor(
     }
 
     private fun startUpdating() {
-        endUpdating()
+        endUpdating(sessionEnded = false)
+        if (!isSessionActive) {
+            resetSession()
+        }
         startUpdateJobIfScreenOn()
     }
 
-    private fun endUpdating() {
+    private fun endUpdating(sessionEnded: Boolean) {
+        if (sessionEnded && isSessionActive) {
+            flushTrafficDelta(updateStatus = false)
+            TotalTrafficTracker.onSessionEnded(context)
+            isSessionActive = false
+        }
         trafficStatus.value = null
-        TotalTrafficTracker.onSessionEnded(context)
         stopUpdateJob()
     }
 
@@ -144,63 +153,65 @@ class TrafficMonitor @Inject constructor(
         }
     }
 
+    private fun flushTrafficDelta(updateStatus: Boolean) {
+        val monotonicTimestamp = monotonicClock()
+        val elapsedMillis = monotonicTimestamp - lastMonotonicTimestamp
+        val elapsedSeconds = elapsedMillis / 1000f
+        if (elapsedSeconds <= 0.0f && updateStatus) return
+
+        val rawTotalDownload = TrafficStats.getTotalRxBytes()
+        val rawTotalUpload = TrafficStats.getTotalTxBytes()
+        if (rawTotalDownload < 0L || rawTotalUpload < 0L) return
+
+        // Speeds need to be divided by two due to TrafficStats calculating both phone and VPN
+        // interfaces which leads to doubled data.
+        val downloaded = (rawTotalDownload - lastTotalDownload).coerceAtLeast(0L) / 2
+        val uploaded = (rawTotalUpload - lastTotalUpload).coerceAtLeast(0L) / 2
+        val downloadSpeed = if (elapsedSeconds > 0.0f) (downloaded / elapsedSeconds).roundToLong() else 0L
+        val uploadSpeed = if (elapsedSeconds > 0.0f) (uploaded / elapsedSeconds).roundToLong() else 0L
+
+        sessionDownloaded += downloaded
+        sessionUploaded += uploaded
+        TotalTrafficTracker.addDelta(
+            context = context,
+            downloadedDelta = downloaded,
+            uploadedDelta = uploaded,
+            sessionDownloaded = sessionDownloaded,
+            sessionUploaded = sessionUploaded,
+            downloadSpeed = downloadSpeed,
+            uploadSpeed = uploadSpeed
+        )
+
+        if (updateStatus) {
+            val sessionTimeSeconds = ((wallClock() - sessionStart) / 1000).toInt()
+            val update = TrafficUpdate(
+                monotonicTimestamp,
+                sessionStart,
+                downloadSpeed,
+                uploadSpeed,
+                sessionDownloaded,
+                sessionUploaded,
+                sessionTimeSeconds
+            )
+            trafficStatus.value = update
+            trafficHistory.value = (trafficHistory.value!! + update)
+                .takeLastWhile {
+                    it.monotonicTimestampMs > monotonicTimestamp - TimeUnit.SECONDS.toMillis(
+                        TRAFFIC_HISTORY_LENGTH_S
+                    )
+                }
+        }
+
+        lastTotalDownload = rawTotalDownload
+        lastTotalUpload = rawTotalUpload
+        lastMonotonicTimestamp = monotonicTimestamp
+    }
+
     private fun startUpdateJob() {
         if (updateJob == null) {
             updateJob = scope.launch(Dispatchers.Main) {
                 while (true) {
-                    val monotonicTimestamp = monotonicClock()
-                    val elapsedMillis = monotonicTimestamp - lastMonotonicTimestamp
-                    val elapsedSeconds = elapsedMillis / 1000f
-                    // In practice elapsedSeconds is very unlikely to be 0, but it does happen
-                    // occasionally.
-                    // It can also happen in some integration tests with test clock.
-                    if (elapsedSeconds > 0.0f) {
-
-                        // Speeds need to be divided by two due to TrafficStats calculating both phone and VPN
-                        // interfaces which leads to doubled data. NetworkStatsManager may have solved this
-                        // problem but is only available from marshmallow.
-                        val totalDownload = TrafficStats.getTotalRxBytes()
-                        val totalUpload = TrafficStats.getTotalTxBytes()
-                        val downloaded = (totalDownload - lastTotalDownload).coerceAtLeast(0) / 2
-                        val uploaded = (totalUpload - lastTotalUpload).coerceAtLeast(0) / 2
-                        val downloadSpeed = (downloaded / elapsedSeconds).roundToLong()
-                        val uploadSpeed = (uploaded / elapsedSeconds).roundToLong()
-
-                        sessionDownloaded += downloaded
-                        sessionUploaded += uploaded
-                        TotalTrafficTracker.addDelta(
-                            context = context,
-                            downloadedDelta = downloaded,
-                            uploadedDelta = uploaded,
-                            sessionDownloaded = sessionDownloaded,
-                            sessionUploaded = sessionUploaded,
-                            downloadSpeed = downloadSpeed,
-                            uploadSpeed = uploadSpeed
-                        )
-
-                        val sessionTimeSeconds = ((wallClock() - sessionStart) / 1000).toInt()
-                        val update = TrafficUpdate(
-                            monotonicTimestamp,
-                            sessionStart,
-                            downloadSpeed,
-                            uploadSpeed,
-                            sessionDownloaded,
-                            sessionUploaded,
-                            sessionTimeSeconds
-                        )
-                        trafficStatus.value = update
-                        trafficHistory.value = (trafficHistory.value!! + update)
-                            .takeLastWhile {
-                                it.monotonicTimestampMs > monotonicTimestamp - TimeUnit.SECONDS.toMillis(
-                                    TRAFFIC_HISTORY_LENGTH_S
-                                )
-                            }
-
-                        lastTotalDownload = totalDownload
-                        lastTotalUpload = totalUpload
-                        lastMonotonicTimestamp = monotonicTimestamp
-                    }
-
+                    flushTrafficDelta(updateStatus = true)
                     delay(1000)
                 }
             }
@@ -217,6 +228,6 @@ class TrafficMonitor @Inject constructor(
         if (state == VpnState.Connected)
             startUpdating()
         else
-            endUpdating()
+            endUpdating(sessionEnded = true)
     }
 }

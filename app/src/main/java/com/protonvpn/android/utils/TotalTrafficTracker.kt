@@ -35,6 +35,7 @@ object TotalTrafficTracker {
 
     @Volatile
     private var initialized = false
+    @Volatile
     private var lastPersistTimeMs = 0L
 
     fun initialize(context: Context) {

@@ -426,7 +426,7 @@ fun HomeView(
     ConstraintLayout(
         modifier = Modifier.fillMaxSize()
     ) {
-        val (vpnStatusTop, vpnStatusBottom, map) = createRefs()
+        val (vpnStatusTop, vpnStatusBottom, trafficBanner, map) = createRefs()
         if (mapState != null) {
             Box(modifier = Modifier
                 .constrainAs(map) {
@@ -476,6 +476,17 @@ fun HomeView(
                 .padding(horizontal = 16.dp)
                 .constrainAs(vpnStatusBottom) {
                     top.linkTo(vpnStatusTop.bottom)
+                    centerHorizontallyTo(parent)
+                }
+        )
+
+        TotalTrafficBanner(
+            modifier = Modifier
+                .widthIn(max = 480.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .constrainAs(trafficBanner) {
+                    top.linkTo(vpnStatusBottom.bottom)
                     centerHorizontallyTo(parent)
                 }
         )
@@ -567,17 +578,6 @@ fun HomeView(
                 .recentsScrollOverlayBackground(coverAlpha)
                 .statusBarsPadding()
                 .constrainAs(vpnStatusTop) {}
-        )
-
-        val trafficBanner = createRef()
-        TotalTrafficBanner(
-            modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .constrainAs(trafficBanner) {
-                    top.linkTo(vpnStatusTop.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                }
         )
 
         prominentPromoComponent?.let {
