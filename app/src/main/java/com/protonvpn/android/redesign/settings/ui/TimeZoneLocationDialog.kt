@@ -234,11 +234,29 @@ fun TimeZoneLocationDialog(
                         color = ProtonTheme.colors.textNorm,
                         fontWeight = FontWeight.SemiBold
                     )
+                    val shizukuCommand = "settings put global auto_time_zone 0 && service call alarm 3 s16 $targetTz"
                     Text(
-                        text = "• برنامه Shizuku را نصب و از طریق Wireless Debugging (در Developer Options) فعال کنید.\n• سپس در ابزارهای متصل به Shizuku (مثل Termux با rish) دستور زیر را برای تغییر تایم‌زون اجرا کنید:\nsettings put global auto_time_zone 0 && service call alarm 3 s16 $targetTz",
+                        text = "• برنامه Shizuku را نصب و از طریق Wireless Debugging (در Developer Options) فعال کنید.\n• سپس در Termux یا ابزار متصل به Shizuku (با rish) دستور زیر را اجرا کنید:",
                         style = ProtonTheme.typography.captionWeak,
                         color = ProtonTheme.colors.textWeak
                     )
+                    Text(
+                        text = shizukuCommand,
+                        style = ProtonTheme.typography.captionWeak,
+                        color = ProtonTheme.colors.textNorm
+                    )
+                    TextButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Shizuku TimeZone Command", shizukuCommand))
+                            android.widget.Toast.makeText(context, "دستور Shizuku کپی شد", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    ) {
+                        Text(
+                            text = "کپی دستور Shizuku",
+                            style = ProtonTheme.typography.captionMedium
+                        )
+                    }
 
                     HorizontalDivider(color = ProtonTheme.colors.separatorNorm)
 

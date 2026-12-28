@@ -95,6 +95,12 @@ fun PerAppKillSwitchDialog(
             )
     }
 
+    val vpnPermLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) {
+        PerAppKillSwitchManager.refreshVpnPermission(context)
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -122,6 +128,7 @@ fun PerAppKillSwitchDialog(
                             fontWeight = FontWeight.Medium
                         )
                         val statusText = when {
+                            !state.hasVpnPermission -> "نیازمند اعطای مجوز VPN"
                             !state.isEnabled -> "غیرفعال"
                             state.protectedPackages.isEmpty() -> "فعال • هیچ برنامه‌ای انتخاب نشده"
                             state.isBlockingActive -> "در حال مسدودسازی ${state.protectedPackages.size} برنامه"
@@ -131,6 +138,7 @@ fun PerAppKillSwitchDialog(
                             text = statusText,
                             style = ProtonTheme.typography.captionWeak,
                             color = when {
+                                !state.hasVpnPermission -> ProtonTheme.colors.notificationError
                                 state.isBlockingActive -> ProtonTheme.colors.notificationSuccess
                                 state.isEnabled -> ProtonTheme.colors.brandNorm
                                 else -> ProtonTheme.colors.textWeak
@@ -146,11 +154,62 @@ fun PerAppKillSwitchDialog(
                     )
                 }
 
-                Text(
-                    text = "وقتی VPN قطع شود، اینترنت فقط برای برنامه‌های انتخاب‌شده مسدود می‌ماند تا IP واقعی شما لو نرود.",
-                    style = ProtonTheme.typography.captionWeak,
-                    color = ProtonTheme.colors.textHint
-                )
+                if (!state.hasVpnPermission) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(ProtonTheme.colors.backgroundSecondary)
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "برای مسدودسازی ترافیک برنامه‌های انتخابی در زمان قطع VPN، ابتدا باید مجوز سرویس VPN اندروید را تایید کنید.",
+                            style = ProtonTheme.typography.captionWeak,
+                            color = ProtonTheme.colors.notificationError
+                        )
+                        androidx.compose.material3.Button(
+                            onClick = {
+                                val intent = android.net.VpnService.prepare(context)
+                                if (intent != null) {
+                                    vpnPermLauncher.launch(intent)
+                                } else {
+                                    PerAppKillSwitchManager.refreshVpnPermission(context)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = ProtonTheme.colors.brandNorm
+                            )
+                        ) {
+                            Text(
+                                text = "اعطای مجوز VPN",
+                                style = ProtonTheme.typography.captionMedium
+                            )
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(ProtonTheme.colors.backgroundSecondary)
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "راهنمای نحوه عملکرد",
+                        style = ProtonTheme.typography.captionWeak,
+                        color = ProtonTheme.colors.textNorm,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "• هنگام اتصال VPN: برنامه‌های انتخاب‌شده به‌طور عادی از تونل Proton عبور می‌کنند.\n• هنگام قطع VPN: یک تونل محلی (IPv4 + IPv6) فقط اینترنت برنامه‌های انتخاب‌شده را می‌بندد تا IP واقعی شما لو نرود و سایر برنامه‌ها به اینترنت عادی دسترسی دارند.\n• با شروع مجدد اتصال، سرویس مسدودسازی خودکار متوقف می‌شود.",
+                        style = ProtonTheme.typography.captionWeak,
+                        color = ProtonTheme.colors.textWeak
+                    )
+                }
 
                 OutlinedTextField(
                     value = searchQuery,

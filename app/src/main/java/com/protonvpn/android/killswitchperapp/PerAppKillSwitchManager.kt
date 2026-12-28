@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.update
 data class PerAppKillSwitchState(
     val isEnabled: Boolean = false,
     val isBlockingActive: Boolean = false,
+    val hasVpnPermission: Boolean = true,
     val protectedPackages: Set<String> = emptySet()
 )
 
@@ -29,13 +30,32 @@ object PerAppKillSwitchManager {
     @Volatile
     private var initialized = false
 
+    fun refreshVpnPermission(context: Context): Boolean {
+        val granted = try {
+            VpnService.prepare(context) == null
+        } catch (_: Exception) {
+            false
+        }
+        _state.update { it.copy(hasVpnPermission = granted) }
+        return granted
+    }
+
     fun initialize(context: Context) {
-        if (initialized) return
+        if (initialized) {
+            refreshVpnPermission(context)
+            return
+        }
         initialized = true
         val prefs = PerAppKillSwitchPreferences(context)
+        val granted = try {
+            VpnService.prepare(context) == null
+        } catch (_: Exception) {
+            false
+        }
         _state.update {
             it.copy(
                 isEnabled = prefs.isEnabled,
+                hasVpnPermission = granted,
                 protectedPackages = prefs.protectedPackages
             )
         }
