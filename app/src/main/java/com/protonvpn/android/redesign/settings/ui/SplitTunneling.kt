@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -69,6 +70,13 @@ fun SplitTunnelingSubSetting(
 ) {
     var changeModeDialogShown by rememberSaveable { mutableStateOf(false) }
     var customUrlDialogShown by rememberSaveable { mutableStateOf(false) }
+    var geoIpDialogShown by rememberSaveable { mutableStateOf(false) }
+    var geoSiteDialogShown by rememberSaveable { mutableStateOf(false) }
+    val geoContext = androidx.compose.ui.platform.LocalContext.current
+    val geoState by androidx.lifecycle.compose.collectAsStateWithLifecycle(com.protonvpn.android.utils.GeoRoutingManager.state)
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        com.protonvpn.android.utils.GeoRoutingManager.initialize(geoContext)
+    }
     val listState = rememberLazyListState()
     FeatureSubSettingScaffold(
         title = stringResource(id = splitTunneling.titleRes),
@@ -174,6 +182,36 @@ fun SplitTunnelingSubSetting(
                         modifier = Modifier.largeScreenContentPadding().animateItem()
                     )
                 }
+                item {
+                    SettingRowWithIcon(
+                        icon = CoreR.drawable.ic_proton_earth,
+                        title = "GeoIP ایران",
+                        settingValue = SettingValue.SettingText(
+                            if (geoState.isGeoIpEnabled) {
+                                "فعال • ${geoState.geoIpCidrCount} رنج IPv4"
+                            } else {
+                                "غیرفعال • عبور مستقیم رنج‌های IP ایران"
+                            }
+                        ),
+                        onClick = { geoIpDialogShown = true },
+                        modifier = Modifier.largeScreenContentPadding().animateItem()
+                    )
+                }
+                item {
+                    SettingRowWithIcon(
+                        icon = CoreR.drawable.ic_proton_earth,
+                        title = "GeoSite ایران",
+                        settingValue = SettingValue.SettingText(
+                            if (geoState.isGeoSiteEnabled) {
+                                "فعال • ${geoState.geoSiteDomainCount} دامنه (${geoState.geoSiteResolvedIpCount} IP کش‌شده)"
+                            } else {
+                                "غیرفعال • دامنه‌های ایرانی (.ir، دیجی‌کالا، اسنپ و...)"
+                            }
+                        ),
+                        onClick = { geoSiteDialogShown = true },
+                        modifier = Modifier.largeScreenContentPadding().animateItem()
+                    )
+                }
             }
         }
     }
@@ -193,6 +231,14 @@ fun SplitTunnelingSubSetting(
             onSave = onCustomBypassUrlChange,
             onDismissRequest = { customUrlDialogShown = false }
         )
+    }
+
+    if (geoIpDialogShown) {
+        GeoIpConfigDialog(onDismiss = { geoIpDialogShown = false })
+    }
+
+    if (geoSiteDialogShown) {
+        GeoSiteConfigDialog(onDismiss = { geoSiteDialogShown = false })
     }
 }
 

@@ -68,6 +68,7 @@ class ProtonApplicationHilt : ProtonApplication(), Configuration.Provider {
             updateMigration.get().handleUpdate()
             onboardingTelemetry.get().onAppStart()
             memoryMonitor.get().start()
+            com.protonvpn.android.utils.GeoRoutingManager.initialize(this)
             timeZoneLocationObserver.get().start()
             perAppKillSwitchObserver.get().start()
         }

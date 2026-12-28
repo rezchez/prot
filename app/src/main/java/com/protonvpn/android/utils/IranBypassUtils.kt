@@ -159,6 +159,7 @@ object IranBypassUtils {
 
     fun shouldBypass(host: String, bypassIr: Boolean, customUrl: String?): Boolean {
         if (bypassIr && isIrDomain(host)) return true
+        if (GeoRoutingManager.shouldBypassDomain(host)) return true
         if (!customUrl.isNullOrBlank() && matchesCustomUrl(host, customUrl)) return true
         return false
     }

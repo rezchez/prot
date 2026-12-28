@@ -92,8 +92,12 @@ class ComputeAllowedIPs @Inject constructor(
             if (splitTunneling.isEnabled && splitTunneling.mode == SplitTunnelingMode.EXCLUDE_ONLY)
                 excludedIps += splitTunneling.excludedIps.map { it.toIPAddress() }
 
-            if (splitTunneling.isEnabled && splitTunneling.bypassIr) {
-                excludedIps += com.protonvpn.android.utils.IranBypassUtils.IRAN_IPV4_RANGES
+            if (splitTunneling.isEnabled && (splitTunneling.bypassIr || com.protonvpn.android.utils.GeoRoutingManager.isGeoIpEnabled())) {
+                excludedIps += com.protonvpn.android.utils.GeoRoutingManager.getActiveGeoIpRanges()
+            }
+
+            if (splitTunneling.isEnabled && com.protonvpn.android.utils.GeoRoutingManager.isGeoSiteEnabled()) {
+                excludedIps += com.protonvpn.android.utils.GeoRoutingManager.getCachedGeoSiteIps()
             }
 
             if (splitTunneling.isEnabled && !splitTunneling.customBypassUrl.isNullOrBlank()) {
